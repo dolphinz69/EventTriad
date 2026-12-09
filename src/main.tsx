@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { currencies, localDate, validateBrief, type Agent, type Audit, type Brief, type RunEvent } from '../server/contracts';
 import { CLIENT_TIMEOUT_MS } from './planning-limits';
+import { consumePlanStream, restoreSession, sessionSchema, SESSION_KEY, type Session } from './run-boundary';
 import { displayNarrative, issueCounts, money } from './presentation';
 import { AuditPanel, Budget, Checklist, ReviewOverview, Schedule } from './result-panels';
 import recorded from './recorded-run.json';
@@ -20,61 +21,13 @@ const presets = [
 ] as const;
 const tabs = ['Overview', 'Schedule', 'Budget', 'Checklist', 'Audit'] as const;
 type View = typeof tabs[number];
-type Session = { brief: Brief; events: RunEvent[]; checked: string[] };
-const recordedRun = recorded as Session;
-const storeKey = 'eventtriad-session-v2';
+const recordedRun = sessionSchema.parse(recorded);
 const stageLabels = { started: 'Working', finished: 'Complete', failed: 'Stopped' };
 const statusLabels = { reviewed: 'Reviewed', needs_attention: 'Needs attention', incomplete: 'Incomplete' };
-
-function readSession(): Session | null {
-  try {
-    const current = sessionStorage.getItem(storeKey);
-    if (current) return JSON.parse(current) as Session;
-    const previous = JSON.parse(sessionStorage.getItem('eventtriad-session-v1') || 'null') as Session | null;
-    if (!previous) return null;
-    for (const event of previous.events) {
-      if (event.type !== 'audit') continue;
-      for (const entry of event.audit.plan.checklist) {
-        entry.phase ??= entry.dueDate < previous.brief.eventDate ? 'pre-event' :
-          entry.dueDate === previous.brief.eventDate ? 'event-day' : 'post-event';
-      }
-    }
-    return previous;
-  }
-  catch { return null; }
-}
 
 function minor(value: string) {
   const match = /^(\d{1,10})(?:\.(\d{1,2}))?$/.exec(value.trim());
   return match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : NaN;
-}
-
-async function consume(response: Response, onEvent: (event: RunEvent) => void) {
-  if (!response.ok) {
-    const body = await response.json().catch(() => null);
-    throw new Error(body?.error || 'The planner is temporarily unavailable. Try again.');
-  }
-  if (!response.body) throw new Error('The planning connection returned no output.');
-  const stream = response.body.pipeThrough(new TextDecoderStream()).getReader();
-  let pending = '';
-  let complete = false;
-  try {
-    for (;;) {
-      const { value, done } = await stream.read();
-      if (done) break;
-      pending += value;
-      const lines = pending.split('\n');
-      pending = lines.pop() ?? '';
-      for (const line of lines.filter(Boolean)) {
-        const event = JSON.parse(line) as RunEvent;
-        complete ||= event.type === 'result';
-        onEvent(event);
-      }
-    }
-    if (!complete) throw new Error('The planning connection ended early. Any draft below is incomplete.');
-  } finally {
-    stream.releaseLock();
-  }
 }
 
 function AgentMark({ agent }: { agent: Agent }) {
@@ -158,7 +111,7 @@ function Metrics({ brief, audits, elapsed, running }: { brief: Brief; audits: Au
 }
 
 function App() {
-  const [session, setSession] = useState(readSession);
+  const [session, setSession] = useState(() => restoreSession(key => sessionStorage.getItem(key)));
   const [demo, setDemo] = useState(false);
   const [demoChecked, setDemoChecked] = useState<string[]>([]);
   const [view, navigate] = useState<View>('Overview');
@@ -183,7 +136,7 @@ function App() {
   const elapsed = !firstTime ? 0 : Math.max(0, (running ? now : lastTime ? Date.parse(lastTime) : now) - firstTime);
 
   useEffect(() => {
-    try { if (session) sessionStorage.setItem(storeKey, JSON.stringify(session)); }
+    try { if (session) sessionStorage.setItem(SESSION_KEY, JSON.stringify(session)); }
     catch { /* The current tab still retains its state. */ }
   }, [session]);
 
@@ -241,7 +194,7 @@ function App() {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(brief),
         signal: AbortSignal.timeout(CLIENT_TIMEOUT_MS),
       });
-      await consume(response, runEvent => setSession(current => current && { ...current, events: [...current.events, runEvent] }));
+      await consumePlanStream(response, runEvent => setSession(current => current && { ...current, events: [...current.events, runEvent] }));
     } catch (err) {
       setError(err instanceof Error && err.name === 'TimeoutError' ? 'The planning request timed out. Try again.' :
         err instanceof Error && err.name !== 'TypeError' ? err.message : 'Could not reach the planning service. Check your connection and try again.');
