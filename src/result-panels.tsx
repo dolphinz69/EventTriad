@@ -105,7 +105,9 @@ function Changes({ before, after, brief }: { before: Audit; after: Audit; brief:
   </details>;
 }
 
-function ReviewComparison({ before, after, currency }: { before: Audit; after: Audit; currency: string }) {
+function ReviewComparison({ before, after, currency, finished }: {
+  before: Audit; after: Audit; currency: string; finished: boolean;
+}) {
   const delta = before.totals && after.totals ? after.totals.total - before.totals.total : null;
   return <dl className="review-comparison">
     <div><dt>Estimated expenditure</dt><dd>
@@ -117,7 +119,7 @@ function ReviewComparison({ before, after, currency }: { before: Audit; after: A
       money(Math.abs(delta), currency) + (delta < 0 ? ' saved' : ' added')}</dd></div>
     <div><dt>Blocking issues</dt><dd>
       <span><small>Original</small>{blockerCount(before)}</span><span aria-hidden="true">→</span>
-      <span><small>{after.review ? 'Remaining' : 'Pending re-review'}</small>{remainingBlockers(before, after)}</span>
+      <span><small>{after.review ? 'Remaining' : finished ? 'Re-review unavailable' : 'Pending re-review'}</small>{remainingBlockers(before, after)}</span>
     </dd></div>
   </dl>;
 }
@@ -130,12 +132,14 @@ export function ReviewOverview({ audits, brief, status, elapsed, onAudit }: {
   const resolved = outcomes.filter(outcome => outcome.state === 'resolved');
   return <section className="panel review-overview" aria-labelledby="review-overview-heading">
     <div className="section-head"><div><h3 id="review-overview-heading">Critique and correction</h3>
-      <p className="muted">{after ? after.review ? 'The revised plan was checked again.' : 'The revised plan is awaiting independent re-review.' :
+      <p className="muted">{after ? after.review ? 'The revised plan was checked again.' : status ?
+        'Independent re-review did not complete.' : 'The revised plan is awaiting independent re-review.' :
         status === 'reviewed' ? 'The initial plan passed review. No revision was needed.' :
-          status === 'incomplete' ? 'Review ended before a revision was verified.' : 'Review findings appear as the checks complete.'}</p></div>
+          status === 'needs_attention' ? 'The first plan has unresolved blockers.' :
+            status === 'incomplete' ? 'Review ended before a revision was verified.' : 'Review findings appear as the checks complete.'}</p></div>
       <small>{(elapsed / 1000).toFixed(1)} s {status ? 'generation' : 'elapsed'}</small></div>
     {after && <>
-      <ReviewComparison before={before} after={after} currency={brief.currency} />
+      <ReviewComparison before={before} after={after} currency={brief.currency} finished={Boolean(status)} />
       <h4>Verified resolutions</h4>
       {resolved.length === 0 ? <p className="muted">No resolutions have been verified.</p> :
         resolved.map(({ finding, source, evidence }) => <article className="resolution-row" key={source + finding.id}>
@@ -171,7 +175,7 @@ export function AuditPanel({ audits, brief, status }: { audits: Audit[]; brief: 
     <p className="muted">{after ? 'Compare the original draft with the revised plan and its independent re-review.' :
       status === 'reviewed' ? 'The initial plan passed review. No revision was needed.' :
         'Programmatic checks and independent reviewer findings appear here as they complete.'}</p>
-    {after && <ReviewComparison before={before} after={after} currency={brief.currency} />}
+    {after && <ReviewComparison before={before} after={after} currency={brief.currency} finished={Boolean(status)} />}
     <h3>Original findings</h3>
     {!outcomes.length && <p className="muted">No issues were recorded on the original draft.</p>}
     {outcomes.map(({ finding, source, state, evidence }) => <div className="outcome" key={source + finding.id}>
@@ -182,7 +186,8 @@ export function AuditPanel({ audits, brief, status }: { audits: Audit[]; brief: 
     </div>)}
     {after && <><h3>Revised plan findings</h3>
       {!after.findings.length && !after.review?.findings.length && <p className="muted">
-        {after.review ? 'No new issues were recorded on the revised plan.' : 'Independent re-review is pending.'}</p>}
+        {after.review ? 'No new issues were recorded on the revised plan.' :
+          status ? 'Independent re-review did not complete.' : 'Independent re-review is pending.'}</p>}
       {after.findings.map(finding => <FindingCard key={finding.id} finding={finding} source="Programmatic check" audit={after} currency={brief.currency} />)}
       {after.review?.findings.map(finding => <FindingCard key={finding.id} finding={finding} source="Devil’s Advocate" audit={after} currency={brief.currency} />)}
       <Changes before={before} after={after} brief={brief} />

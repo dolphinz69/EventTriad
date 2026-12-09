@@ -4,9 +4,9 @@ The runtime source is the canonical full text of each prompt. The key design bri
 
 | Version | Runtime prompt | Objective |
 |---|---|---|
-| mastermind/1.1.0 | [Mastermind](server/prompts/mastermind.ts) | Decompose the brief into assignments and identify feasibility concerns. |
-| workhorse/1.1.1 | [Workhorse](server/prompts/workhorse.ts) | Execute assignments, then revise against actual findings where needed. |
-| devils-advocate/1.1.0 | [Devil’s Advocate](server/prompts/advocate.ts) | Independently audit the draft and substantiate any correction request. |
+| mastermind/1.1.1 | [Mastermind](server/prompts/mastermind.ts) | Decompose the brief into assignments and identify feasibility concerns. |
+| workhorse/1.1.2 | [Workhorse](server/prompts/workhorse.ts) | Execute assignments, then revise against actual findings where needed. |
+| devils-advocate/1.1.1 | [Devil’s Advocate](server/prompts/advocate.ts) | Independently audit the draft and substantiate any correction request. |
 
 - **Role and objective.** Each separate system instruction defines responsibilities, completion criteria, and authority. The orchestrator controls the call budget and review status.
 - **Context and chaining.** Each request carries the original brief, local date, and time zone. Workhorse and Devil’s Advocate receive the generated assignments. Workhorse receives the previous version and current blockers during revision. Devil’s Advocate receives the current version and prior reviewer blockers during re-review.
@@ -25,6 +25,9 @@ The runtime source is the canonical full text of each prompt. The key design bri
 | Workhorse 1.0.1 → 1.1.0 adds checklist phases, explicit consequences for unverified conditions, and qualitative revision summaries. | Allow legitimate follow-up tasks and prevent generated expenditure totals from being presented as calculated results. |
 | Devil’s Advocate 1.0.0 → 1.1.0 audits phase deadlines and logistical prerequisites, distinguishes manageable assumptions from material dependencies, and uses qualitative financial findings. | Retain independent scepticism and avoid contradictory budget figures or false post-event blockers. |
 | Workhorse 1.1.0 → 1.1.1 explicitly copies blocker IDs and limits item references to the actual prior or revised plan. | Reduce ambiguity at the revision handoff while keeping strict reference validation. The exact historical rejection was not retained. |
+| Mastermind 1.1.0 → 1.1.1 requires short concerns, moves mitigations to task instructions, and returns all assignments for an infeasible brief. | Both the Hackathon and Extreme presets failed at `feasibilityConcerns.0:too_big`. The prompt now states a 160-character target below the unchanged 240-character validation limit. |
+| Workhorse 1.1.1 → 1.1.2 drafts realistic conditional plans even when essential costs exceed the cap. | Give the independent reviewer actual costs and preserve the original headcount, rather than assuming an unsupported subsidy or hiding a shortfall. |
+| Devil’s Advocate 1.1.0 → 1.1.1 requires actionable blocking findings for material infeasibility and requires evidence to close them. | Make an infeasible result useful to organisers and prevent revised assumptions from being marked as resolutions. |
 
 ## Development prompts
 
@@ -886,4 +889,57 @@ After completing the visual improvements:
 - If verification passes, commit and push the updated version to the existing GitHub repository.
 - Do not force-push or create additional branches.
 - Do not deploy yet.
+````
+
+### 7. Live generation reliability prompt
+
+````text
+# Role
+
+Act as a senior AI reliability and quality assurance engineer.
+
+# Context
+
+EventTriad is implemented and pushed to GitHub. All 15 automated tests and both production builds passed.
+
+
+
+However, recent live testing produced inconsistent results:
+
+- Birthday Celebration reached Reviewed in 7.2 seconds.
+- University Hackathon ended Incomplete.
+- Extreme Budget Challenge ended Incomplete.
+
+# Objective
+
+Improve live generation reliability before competition submission.
+
+# Tasks
+
+1. Identify the causes of the unsuccessful live runs using available diagnostic information.
+2. Review the agent prompts, structured output schemas and provider error handling.
+3. Implement targeted fixes for reproducible failures.
+4. Ensure genuinely infeasible events produce meaningful feasibility findings rather than unnecessary generation failures.
+5. Preserve strict validation and the existing three-agent correction architecture.
+6. Retest the three example scenarios within a reasonable API usage limit.
+7. Execute automated tests and production builds.
+8. Append this prompt to PROMPTS.md and document actual verification results in PROMPT_EVALUATION.md.
+
+# Constraints
+
+- Do not redesign the UI.
+- Do not add optional features.
+- Do not fabricate successful results.
+- Do not weaken validation to artificially improve success rates.
+- Do not expose credentials.
+- Preserve Google Cloud Run compatibility.
+- Prioritise reliability and early submission.
+- If verification passes, commit and push changes to the existing main branch.
+- Do not deploy yet.
+
+Report actual results, remaining limitations and deployment readiness.
+
+
+
+Proceed autonomously.\\
 ````

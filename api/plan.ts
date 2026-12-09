@@ -48,8 +48,10 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   const signal = AbortSignal.any([connection.signal, AbortSignal.timeout(RUN_TIMEOUT_MS)]);
   res.writeHead(200, { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store, no-transform' });
   res.flushHeaders();
-  await runPlan(brief, today, gemini(key, process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL, signal), event => {
+  const generate = gemini(key, process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL, signal,
+    status => console.warn('EventTriad Gemini retry', JSON.stringify({ status })));
+  await runPlan(brief, today, generate, event => {
     if (!res.destroyed) res.write(JSON.stringify(event) + '\n');
-  }, diagnostic => console.warn('EventTriad agent output rejected', JSON.stringify(diagnostic)));
+  }, diagnostic => console.warn('EventTriad agent failure', JSON.stringify(diagnostic)));
   if (!res.destroyed) res.end();
 }

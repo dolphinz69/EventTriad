@@ -7,8 +7,14 @@ import { mastermind } from './prompts/mastermind';
 import { workhorse } from './prompts/workhorse';
 import { advocate } from './prompts/advocate';
 
-export type Generate = (prompt: string, data: unknown, schema: z.ZodType) => Promise<unknown>;
-export class ProviderError extends Error {}
+export type Generate = ((prompt: string, data: unknown, schema: z.ZodType) => Promise<unknown>) & {
+  canRevise?: () => boolean;
+};
+export class ProviderError extends Error {
+  constructor(message: string, readonly httpStatus?: number) {
+    super(message);
+  }
+}
 export type ValidationDiagnostic = { runId: string; agent: Agent; version: number; reason: string; fields?: string[] };
 
 export async function runPlan(brief: Brief, today: string, generate: Generate, emit: (event: RunEvent) => void,
@@ -31,12 +37,15 @@ export async function runPlan(brief: Brief, today: string, generate: Generate, e
       } else if (error instanceof OutputReferenceError || error instanceof SyntaxError) {
         reportInvalid?.({ runId, agent, version,
           reason: error instanceof OutputReferenceError ? error.message : 'invalid-json' });
+      } else if (error instanceof ProviderError && error.httpStatus !== undefined) {
+        reportInvalid?.({ runId, agent, version, reason: 'provider-http-' + error.httpStatus });
       }
       send({ type: 'stage', agent, phase: 'failed', version });
       throw error;
     }
   }
 
+  let hasReviewedBlockingDraft = false;
   try {
     const assignments = await stage('mastermind', 1, async () => {
       const result = assignmentSchema.parse(await generate(mastermind.system, context, assignmentSchema));
@@ -72,11 +81,22 @@ export async function runPlan(brief: Brief, today: string, generate: Generate, e
         send({ type: 'result', status: 'reviewed', message: 'Independent review complete. No blocking issues remain.' });
         return;
       }
+      if (version === 1 && generate.canRevise?.() === false) {
+        send({ type: 'result', status: 'needs_attention',
+          message: 'The review found blockers. A Gemini retry used the remaining allowance for a complete revision and re-review. Review the findings before committing to the plan.' });
+        return;
+      }
+      if (version === 1) hasReviewedBlockingDraft = true;
       previous = plan;
     }
     send({ type: 'result', status: 'needs_attention',
       message: 'Blocking issues remain after the revision. Review the findings before committing to the plan.' });
   } catch (error) {
+    if (hasReviewedBlockingDraft && error instanceof ProviderError && (error.httpStatus ?? 0) >= 500) {
+      send({ type: 'result', status: 'needs_attention',
+        message: 'The first review found blockers. Gemini became unavailable before the revision could be verified. Review the original findings before committing to the plan.' });
+      return;
+    }
     send({ type: 'result', status: 'incomplete', message: error instanceof ProviderError ? error.message :
       'An agent returned an invalid response. The last available plan is shown below. Try generating again.' });
   }

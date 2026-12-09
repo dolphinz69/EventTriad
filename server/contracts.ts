@@ -3,8 +3,8 @@ import { phases } from '../src/presentation';
 
 export const currencies = ['SGD', 'INR', 'USD'] as const;
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,40}$/);
-const short = z.string().min(1).max(240);
-const detail = z.string().min(1).max(800);
+const short = z.string().min(1).max(240).describe('One concise sentence. Aim below 160 characters, hard limit 240 characters.');
+const detail = z.string().min(1).max(800).describe('Concise text, hard limit 800 characters.');
 const date = z.iso.date().describe('Local calendar date in YYYY-MM-DD format, for example 2027-01-23.');
 const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/)
   .describe('Local 24-hour clock time as HH:mm, for example 09:05. Omit date, seconds and time zone.');
@@ -22,7 +22,7 @@ export const localDate = (now = new Date()) => new Intl.DateTimeFormat('sv-SE', 
 
 export const assignmentSchema = z.object({
   assumptions: z.array(short).max(8),
-  feasibilityConcerns: z.array(short).max(8),
+  feasibilityConcerns: z.array(short).max(8).describe('Separate brief concerns, one sentence per concern. Use an empty list if none apply.'),
   tasks: z.array(z.object({
     id, assignee: z.enum(['workhorse', 'advocate']),
     artifact: z.enum(['schedule', 'budget', 'checklist', 'review']),

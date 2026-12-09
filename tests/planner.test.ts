@@ -116,6 +116,7 @@ test('overview compares validated estimates and shows independent resolutions on
     audits: [before, after], brief: limit, status, elapsed: 1500, onAudit: () => {},
   }));
   assert.match(render(), /Pending re-review/);
+  assert.match(render('needs_attention'), /Re-review unavailable/);
   assert.doesNotMatch(render(), /Capacity verified for this room/);
   after.review = reviewSchema.parse({ findings: [], priorFindings: [
     { findingId: 'capacity', status: 'resolved', evidence: 'Capacity verified for this room.' },
@@ -258,6 +259,8 @@ test('Gemini adapter sends the system instruction and schema and does not retry 
   assert.equal(schedule.maxItems, undefined);
   assert.match(schedule.items.properties.start.description, /HH:mm/);
   assert.equal(schedule.items.properties.start.pattern, undefined);
+  assert.match(body.generationConfig.responseJsonSchema.properties.assumptions.items.description, /hard limit 240/);
+  assert.equal(assignmentSchema.safeParse({ ...assignments, feasibilityConcerns: ['x'.repeat(241)] }).success, false);
 });
 
 test('Gemini adapter provides actionable errors without returning raw provider details', async (t) => {
@@ -267,12 +270,12 @@ test('Gemini adapter provides actionable errors without returning raw provider d
     [404, 'NOT_FOUND', /model unavailable/],
     [400, 'INVALID_ARGUMENT', /structured JSON/],
     [504, 'DEADLINE_EXCEEDED', /provider timeout/],
-    [503, 'UNAVAILABLE', /temporarily unavailable/],
+    [501, 'UNIMPLEMENTED', /temporarily unavailable/],
   ] as const;
   let providerResponse: Response;
   const fetchMock = t.mock.method(globalThis, 'fetch', async () => providerResponse);
-  const generate = gemini('test-only-key', 'gemini-3.5-flash-lite', new AbortController().signal);
   for (const [status, reason, expected] of cases) {
+    const generate = gemini('test-only-key', 'gemini-3.5-flash-lite', new AbortController().signal);
     providerResponse = Response.json({ error: { code: status, message: reason + ' private detail' } }, { status });
     await assert.rejects(generate('Test instruction', { brief }, assignmentSchema), error =>
       error instanceof ProviderError && expected.test(error.message) && !error.message.includes('private detail'));
@@ -281,4 +284,56 @@ test('Gemini adapter provides actionable errors without returning raw provider d
   const expiredGenerate = gemini('test-only-key', 'gemini-3.5-flash-lite', expired);
   await assert.rejects(expiredGenerate('Test instruction', { brief }, assignmentSchema), /run reached its time limit/);
   assert.equal(fetchMock.mock.callCount(), cases.length);
+});
+
+test('retries one transient Gemini failure without exceeding the five-request cap', async (t) => {
+  let requests = 0;
+  const retryStatuses: number[] = [];
+  t.mock.method(globalThis, 'fetch', async () => {
+    if (++requests === 1 || requests === 5) {
+      return Response.json({ error: { code: 503, message: 'Busy', status: 'UNAVAILABLE' } }, { status: 503 });
+    }
+    return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify(assignments) }] } }] });
+  });
+  const generate = gemini('test-only-key', 'gemini-3.5-flash-lite', new AbortController().signal,
+    status => retryStatuses.push(status));
+  for (let result = 0; result < 3; result++) {
+    assert.deepEqual(await generate('System instruction', { brief }, assignmentSchema), assignments);
+  }
+  assert.equal(generate.canRevise?.(), false);
+  await assert.rejects(generate('System instruction', { brief }, assignmentSchema), /temporarily unavailable/);
+  await assert.rejects(generate('System instruction', { brief }, assignmentSchema), /request limit/);
+  assert.equal(requests, 5);
+  assert.deepEqual(retryStatuses, [503]);
+});
+
+test('keeps a verified blocker and skips the revision when two provider requests do not remain', async () => {
+  const generate: Generate = async (_prompt, _input, schema) => {
+    if (schema === assignmentSchema) return assignments;
+    if (schema === planSchema) return plan;
+    return clean;
+  };
+  generate.canRevise = () => false;
+  const events: RunEvent[] = [];
+  await runPlan({ ...brief, budgetMinor: 29_000 }, today, generate, event => events.push(event));
+  assert.equal(events.filter(event => event.type === 'stage' && event.phase === 'started').length, 3);
+  const result = events.at(-1);
+  assert.equal(result?.type === 'result' && result.status, 'needs_attention');
+  assert.ok(events.some(event => event.type === 'audit' && event.audit.findings.some(finding => finding.category === 'budget')));
+});
+
+test('preserves completed first-pass blockers when Gemini returns a server error during revision', async () => {
+  const limit = { ...brief, budgetMinor: 29_000 };
+  let requests = 0;
+  const { events, last } = await run(async (_prompt, _input, schema) => {
+    if (++requests === 4) throw new ProviderError('Gemini is temporarily unavailable.', 503);
+    if (schema === assignmentSchema) return assignments;
+    if (schema === planSchema) return plan;
+    return clean;
+  }, limit);
+  assert.equal(requests, 4);
+  assert.equal(last?.type === 'result' && last.status, 'needs_attention');
+  assert.ok(events.some(event => event.type === 'audit' && event.audit.version === 1 &&
+    event.audit.review && event.audit.findings.some(finding => finding.category === 'budget')));
+  assert.equal(events.some(event => event.type === 'audit' && event.audit.version === 2), false);
 });
