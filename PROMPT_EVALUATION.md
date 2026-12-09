@@ -124,3 +124,10 @@ Cloud Build reported exit code 1 from the build-stage `npm ci`. The same failure
 | Fresh Linux image | `docker build --platform linux/amd64 --no-cache` succeeded with Node 24.23.0 and npm 11.21.3. Both `npm ci` and `npm ci --omit=dev` passed, followed by both production builds. |
 | Linux runtime smoke test | At PORT 4317 the image served the dashboard and compiled assets, rejected invalid API input, and returned the expected missing-key response without a configured key. The image had no local environment file, Git metadata, Vite, or esbuild in the runtime stage. |
 | Windows regression checks | All 18 automated tests and both production builds passed with Node 24.20.0 and npm 11.19.0. |
+
+## 2026-12-09 public Cloud Run verification
+
+- The existing Cloud Build trigger completed successfully for commit `8a810a6`. The public Cloud Run dashboard and its referenced JavaScript asset both returned HTTP 200. [Cloud Build run](https://console.cloud.google.com/cloud-build/builds/23ecc79b-6456-457d-bf14-bc19f26d6911?project=144300643970) · [Live deployment](https://eventtriad-144300643970.asia-southeast1.run.app)
+- One public Birthday Celebration request used a SGD 500 cap, 25 guests, and an event date of 13 January 2027. The NDJSON response sent its first progress event after 105 ms and completed all five agent stages in 15.5 s. The latest validated estimate was SGD 500. The run ended **Needs attention** because blockers remained after re-review.
+- The Hackathon correction and Extreme Budget Challenge outcomes in the preceding reliability section are genuine Gemini runs through the local production Node server. The hosted Birthday check was a separate run.
+- The documentation-only submission pass reran all 18 automated tests successfully. The Linux and Windows build results above remain the latest production build checks for the application code.

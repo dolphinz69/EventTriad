@@ -943,3 +943,107 @@ Report actual results, remaining limitations and deployment readiness.
 
 Proceed autonomously.\\
 ````
+
+
+### 8. Cloud Run deployment debugging prompt
+
+````text
+# Critical deployment failure
+
+EventTriad's Google Cloud Run service and GitHub integration have been configured successfully.
+
+
+
+However, the Cloud Build Docker build fails during dependency installation.
+
+
+
+Observed error:\
+The command '/bin/sh -c npm ci' returned a non-zero code: 1.
+
+
+
+The local Windows production builds and all 18 automated tests previously passed.
+
+# Task
+
+Diagnose and resolve the Linux Docker build failure.
+
+
+
+Inspect:
+
+- Dockerfile.
+- package.json.
+- package-lock.json.
+- Node.js and npm version compatibility.
+- Windows-specific dependencies.
+- The Rollup WebAssembly workaround introduced earlier.
+- Cross-platform optional dependencies.
+
+Ensure the dependency installation is reproducible in a Linux container.
+
+
+
+Preserve all existing application functionality.
+
+
+
+Execute relevant tests and production builds. Verify a Linux-compatible clean installation where possible.
+
+
+
+Document the deployment issue and correction.
+
+
+
+Perform a credential security check, then commit and push the fix to the existing main branch.
+
+
+
+The Google Cloud Build trigger is already configured to automatically build and deploy new commits.
+
+
+
+Do not create additional cloud resources, modify agent functionality or expose credentials.
+
+
+
+Prioritise resolving this deployment blocker immediately.
+````
+
+### 9. Competition documentation finalisation prompt
+
+````text
+# Context
+
+EventTriad has been successfully deployed to Google Cloud Run, and the public application is working.
+
+
+
+Live application:\
+[https://eventtriad-144300643970.asia-southeast1.run.app](https://eventtriad-144300643970.asia-southeast1.run.app)
+
+# Task
+
+Finalise the GitHub repository for competition submission.
+
+- Add the live application URL prominently at the top of README.md.
+- Update the documentation to reflect Google Cloud Run deployment.
+- Include the latest 18 passing automated tests and actual live verification results.
+- Highlight the successful automated correction and infeasibility detection.
+- Ensure all actual development prompts, including the deployment debugging prompt, are documented in PROMPTS.md.
+- Ensure direct links to runtime agent prompts and PROMPT_EVALUATION.md are prominently visible.
+- Verify repository security and the 10 MB size constraint.
+- Commit and push the documentation updates to main.
+
+Do not modify application functionality or redesign the website.
+
+
+
+Do not fabricate results or expose credentials.
+
+
+
+Prioritise immediate submission readiness.
+````
