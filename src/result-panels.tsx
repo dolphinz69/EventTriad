@@ -1,5 +1,5 @@
 import type { Audit, Brief, Finding } from '../server/contracts';
-import { allocations, blockerCount, displayNarrative, money, originalOutcomes, phases, phaseNames,
+import { allocations, blockerCount, displayNarrative, mayOmitFindings, money, originalOutcomes, phases, phaseNames,
   remainingBlockers, resourceLabel, reviewerText } from './presentation';
 
 const palette = ['#4338ca', '#067c77', '#9e4a15', '#7343a8', '#2563aa', '#944162', '#546279'];
@@ -118,8 +118,9 @@ function ReviewComparison({ before, after, currency, finished }: {
     <div><dt>Change in estimate</dt><dd>{delta === null ? 'Unavailable' : delta === 0 ? 'No change' :
       money(Math.abs(delta), currency) + (delta < 0 ? ' saved' : ' added')}</dd></div>
     <div><dt>Blocking issues</dt><dd>
-      <span><small>Original</small>{blockerCount(before)}</span><span aria-hidden="true">→</span>
-      <span><small>{after.review ? 'Remaining' : finished ? 'Re-review unavailable' : 'Pending re-review'}</small>{remainingBlockers(before, after)}</span>
+      <span><small>Original</small>{blockerCount(before)}{mayOmitFindings(before) ? '+' : ''}</span><span aria-hidden="true">→</span>
+      <span><small>{after.review ? 'Remaining' : finished ? 'Re-review unavailable' : 'Pending re-review'}</small>
+        {remainingBlockers(before, after)}{mayOmitFindings(after) ? '+' : ''}</span>
     </dd></div>
   </dl>;
 }

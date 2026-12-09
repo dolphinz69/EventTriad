@@ -1,5 +1,6 @@
 import type { Assignments, Audit, Brief, Finding, Plan, Review, ScheduleItem } from './contracts';
 import { money, phaseNames } from '../src/presentation';
+import { MAX_PROGRAMMATIC_FINDINGS } from '../src/planning-limits';
 
 export class OutputReferenceError extends Error {}
 
@@ -81,9 +82,13 @@ function overlaps(a: ScheduleItem, b: ScheduleItem) {
 
 export function validatePlan(plan: Plan, brief: Brief, today: string, version: number): Audit {
   const findings: Finding[] = [];
+  let findingsTruncated = false;
   // Keep the actionable payload bounded even when every pair in a large schedule overlaps.
   function add(category: Finding['category'], ids: string[], evidence: string, requestedCorrection: string) {
-    if (findings.length === 30) return;
+    if (findings.length === MAX_PROGRAMMATIC_FINDINGS) {
+      findingsTruncated = true;
+      return;
+    }
     findings.push({ id: 'check-' + version + '-' + (findings.length + 1), severity: 'blocking',
       category, affectedItemIds: ids, evidence, requestedCorrection });
   }
@@ -123,5 +128,5 @@ export function validatePlan(plan: Plan, brief: Brief, today: string, version: n
         'Set a date that matches the task phase, or move the task to the appropriate phase.');
     }
   }
-  return { version, plan, totals, findings };
+  return { version, plan, totals, findings, findingsTruncated };
 }

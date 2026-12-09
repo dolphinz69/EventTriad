@@ -127,6 +127,56 @@ test('overview compares validated estimates and shows independent resolutions on
   assert.match(markup, /<small>Original<\/small>2[\s\S]*?<small>Remaining<\/small>0/);
 });
 
+test('a resolved blocker stays resolved when re-review repeats it as a warning', () => {
+  const before = validatePlan(plan, brief, today, 1);
+  const after = validatePlan(plan, brief, today, 2);
+  const finding = { id: 'capacity', category: 'capacity', severity: 'blocking', affectedItemIds: ['setup'],
+    evidence: 'Capacity was unverified.', requestedCorrection: 'Check capacity.' } as const;
+  before.review = reviewSchema.parse({ findings: [finding], priorFindings: [] });
+  assert.equal(originalOutcomes(before, after)[0].state, 'unverified');
+  assert.equal(remainingBlockers(before, after), 1);
+
+  const resolvedVerdict = { findingId: finding.id, status: 'resolved', evidence: 'The room capacity meets the brief.' };
+  after.review = reviewSchema.parse({ findings: [{ ...finding, severity: 'warning' }], priorFindings: [resolvedVerdict] });
+  assert.equal(originalOutcomes(before, after)[0].state, 'resolved');
+  assert.equal(originalOutcomes(before, after)[0].evidence, resolvedVerdict.evidence);
+  assert.equal(remainingBlockers(before, after), 0);
+  const markup = renderToStaticMarkup(createElement(ReviewOverview, {
+    audits: [before, after], brief, status: 'reviewed', elapsed: 1000, onAudit: () => {},
+  }));
+  assert.match(markup, /<small>Remaining<\/small>0/);
+  assert.match(markup, /outcome-state resolved/);
+  assert.match(markup, /Devil’s Advocate · Warning/);
+
+  after.review = reviewSchema.parse({ findings: [finding], priorFindings: [resolvedVerdict] });
+  assert.equal(originalOutcomes(before, after)[0].state, 'open');
+  assert.equal(remainingBlockers(before, after), 1);
+  after.review = reviewSchema.parse({
+    findings: [], priorFindings: [{ ...resolvedVerdict, status: 'open' }],
+  });
+  assert.equal(originalOutcomes(before, after)[0].state, 'open');
+  assert.equal(remainingBlockers(before, after), 1);
+});
+
+test('missing findings in a capped revision do not prove an original schedule conflict was fixed', () => {
+  const shared = { ...plan.schedule[0], start: '09:00', end: '10:00', guestProgramme: false };
+  const pair = [{ ...shared, id: 'original-a', resourceIds: ['main-room'] },
+    { ...shared, id: 'original-b', resourceIds: ['main-room'] }];
+  const before = validatePlan({ ...plan, schedule: pair }, brief, today, 1);
+  const competing = Array.from({ length: 9 }, (_, i) => ({ ...shared, id: 'other-' + i, resourceIds: ['side-room'] }));
+  const truncated = validatePlan({ ...plan, schedule: [...competing, ...pair] }, brief, today, 2);
+  assert.equal(truncated.findings.length, 30);
+  assert.equal(truncated.findingsTruncated, true);
+  assert.equal(truncated.findings.some(finding => finding.affectedItemIds.includes('original-a')), false);
+  assert.equal(originalOutcomes(before, truncated)[0].state, 'unverified');
+  assert.equal(originalOutcomes(before, { ...truncated, findingsTruncated: undefined })[0].state, 'unverified');
+
+  const timeShift = { ...pair[1], start: '10:00', end: '11:00' };
+  const corrected = validatePlan({ ...plan, schedule: [pair[0], timeShift] }, brief, today, 2);
+  assert.equal(corrected.findingsTruncated, false);
+  assert.equal(originalOutcomes(before, corrected)[0].state, 'resolved');
+});
+
 test('rejects cyclic task dependencies', () => {
   assert.throws(() => checkAssignments({ ...assignments, tasks: assignments.tasks.map(task =>
     task.id === 'schedule' ? { ...task, dependsOn: ['schedule'] } : task) }));

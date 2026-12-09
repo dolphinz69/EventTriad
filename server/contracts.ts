@@ -71,6 +71,7 @@ export type Audit = {
   plan: Plan;
   totals: { lines: Record<string, number>; total: number; remaining: number } | null;
   findings: Finding[];
+  findingsTruncated?: boolean;
   review?: Review;
 };
 export type EventData =

@@ -1,4 +1,5 @@
 import type { Audit, Finding, Plan } from '../server/contracts';
+import { MAX_PROGRAMMATIC_FINDINGS } from './planning-limits';
 
 export const phases = ['pre-event', 'event-day', 'post-event'] as const;
 export const phaseNames = { 'pre-event': 'Pre-event', 'event-day': 'Event day', 'post-event': 'Post-event' };
@@ -39,18 +40,27 @@ export function originalOutcomes(before: Audit, after?: Audit) {
   const checks = before.findings.map(finding => {
     const persists = !after || after.findings.some(current => sameIssue(finding, current));
     const reportedOpen = after?.plan.changes.some(item => item.findingId === finding.id && item.status === 'open');
+    // Absence from a capped list is not evidence that the check passed.
+    const uncertain = reportedOpen || (after && mayOmitFindings(after));
     return { finding, source: 'Programmatic check',
-      state: persists ? 'open' as const : reportedOpen ? 'unverified' as const : 'resolved' as const,
-      evidence: !persists && !reportedOpen ? 'The revised plan passed this programmatic check.' : undefined,
+      state: persists ? 'open' as const : uncertain ? 'unverified' as const : 'resolved' as const,
+      evidence: !persists && !uncertain ? 'The revised plan passed this programmatic check.' : undefined,
     };
   });
   const reviews = (before.review?.findings ?? []).map(finding => {
     const recheck = after?.review?.priorFindings.find(item => item.findingId === finding.id);
-    const repeated = after?.review?.findings.find(current => sameReviewerIssue(finding, current));
+    // A downgraded warning is still visible, but does not reopen a resolved blocker.
+    const repeated = after?.review?.findings.find(current => sameReviewerIssue(finding, current) &&
+      (finding.severity === 'warning' || current.severity === 'blocking'));
     const state: 'resolved' | 'open' | 'unverified' = repeated ? 'open' : recheck?.status ?? (after ? 'unverified' : 'open');
     return { finding, source: 'Devil’s Advocate', state, evidence: repeated?.evidence ?? recheck?.evidence };
   });
   return [...checks, ...reviews];
+}
+
+export function mayOmitFindings(audit: Audit) {
+  // Legacy audits did not distinguish reaching the limit from exceeding it.
+  return audit.findingsTruncated ?? audit.findings.length >= MAX_PROGRAMMATIC_FINDINGS;
 }
 
 export function blockerCount(audit: Audit) {
@@ -73,10 +83,10 @@ export function remainingBlockers(before: Audit, after?: Audit) {
   const carried = originalOutcomes(before, after).filter(item =>
     item.source === 'Devil’s Advocate' && item.finding.severity === 'blocking' && item.state !== 'resolved' &&
     !after.review?.findings.some(current => current.severity === 'blocking' && sameReviewerIssue(item.finding, current)));
-  const uncategorised = after.plan.changes.filter(change => change.status === 'open' &&
+  const unmatchedOpenChecks = after.plan.changes.filter(change => change.status === 'open' &&
     before.findings.some(finding => finding.id === change.findingId &&
       !after.findings.some(current => sameIssue(finding, current))));
-  return blockerCount(after) + carried.length + uncategorised.length;
+  return blockerCount(after) + carried.length + (mayOmitFindings(after) ? 0 : unmatchedOpenChecks.length);
 }
 
 export function allocations(plan: Plan, totals: NonNullable<Audit['totals']>) {
