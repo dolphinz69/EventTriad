@@ -38,7 +38,7 @@ Role-specific system prompts separate drafting from independent review. Decompos
 
 ## Verification and limitations
 
-- All 18 automated tests and both production builds passed. The compiled Node server served the dashboard and streamed live progress on a custom port. A container build and Cloud Run deployment remain unverified.
+- All 18 automated tests and both production builds passed. The compiled Node server streamed live progress locally. A clean Linux Docker build and runtime smoke test also passed.
 - A live five-call replay reached **Reviewed** in 31.7 seconds, with a revised audit and independent re-review. Two earlier attempts returned invalid output without enough historical diagnostics to identify the original invalid fields.
 - The recorded demo is a different, successful three-call run with SGD 7,600 estimated expenditure against a SGD 8,500 cap. [Observed test outcomes](PROMPT_EVALUATION.md)
 - The planner handles one event day in Singapore time. Estimates, venue availability, and third-party commitments require confirmation. A run allows up to five Gemini requests, including one retry for eligible server errors. If the retry leaves too few requests to revise and re-review, or Gemini becomes unavailable during that process, the completed first review keeps its blockers visible as **Needs attention**. Invalid outputs and earlier provider outages can still leave a plan **Incomplete**. The live endpoint has no durable per-user rate limiter.

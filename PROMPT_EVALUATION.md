@@ -112,3 +112,15 @@ The Hackathon and first Extreme attempts from the frontend verification rejected
 | Final automated suite and production builds | Passed | All 18 tests passed. The frontend and standalone production server compiled. The live runs used the standalone Node server and its NDJSON route. Cloud Run configuration was preserved and no deployment was attempted. |
 
 Live usage was four planning runs and 17 Gemini requests. The optional retry is available only within the existing five-request cap and was exercised in an automated transport test. If the provider is unavailable before the first review, a usable reviewed plan may still be unavailable. Independent reviewer prose can still be inaccurate, so deterministic calculations remain authoritative for displayed totals.
+
+## 2026-12-09 Linux container installation
+
+Cloud Build reported exit code 1 from the build-stage `npm ci`. The same failure reproduced in a clean Linux container when using the original manifest. npm rejected the direct Rollup WebAssembly alias `npm:@rollup/wasm-node@^4.70.1` because the override independently specified `npm:@rollup/wasm-node@4`. The override now references the direct specification as `$rollup`. Vite still resolves the locked WebAssembly version, 4.70.1. The lockfile already contains Linux and Windows esbuild optional packages for the locked version and remains unchanged.
+
+| Verification | Observed outcome |
+|---|---|
+| Original manifest in a clean Linux directory | `npm ci` exited 1 with the conflicting direct Rollup override. |
+| Linux target dependency resolution | The corrected lockfile check selected Linux x64 esbuild and the GNU Linux x64 LZMA package instead of the Windows binary. |
+| Fresh Linux image | `docker build --platform linux/amd64 --no-cache` succeeded with Node 24.23.0 and npm 11.21.3. Both `npm ci` and `npm ci --omit=dev` passed, followed by both production builds. |
+| Linux runtime smoke test | At PORT 4317 the image served the dashboard and compiled assets, rejected invalid API input, and returned the expected missing-key response without a configured key. The image had no local environment file, Git metadata, Vite, or esbuild in the runtime stage. |
+| Windows regression checks | All 18 automated tests and both production builds passed with Node 24.20.0 and npm 11.19.0. |
