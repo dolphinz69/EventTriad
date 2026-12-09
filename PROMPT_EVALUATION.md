@@ -1,0 +1,86 @@
+# Prompt and application evaluation
+
+## 2026-12-09
+
+Live Gemini credentials were absent. Automated orchestration tests used injected fixtures. The runtime application has no fixture mode or simulated progress.
+
+| Scenario | Result | Observed outcome |
+|---|---|---|
+| Brief validation and currencies | Passed | Invalid date, blank type, past date, zero budget, fractional guests, and unsupported currency were rejected. SGD, INR, and USD were accepted. |
+| Integer budget checks | Passed | All three currencies passed at the exact cap and blocked at a one-cent overrun. Invalid quantities, negative prices, and unsafe totals were handled. |
+| Schedule and checklist | Passed | Adjacent and distinct-resource slots passed. Same-resource and main-programme overlaps, reversed times, malformed times, and an out-of-window deadline were caught. |
+| Assignment dependencies | Passed | Cyclic task dependencies were rejected. |
+| Feasible fixture run | Passed | Three distinct prompts ran in sequence. Workhorse received the generated assignments. The reviewer received the generated plan. |
+| Correction fixture run | Passed | A schedule conflict and reviewer blocker reached Workhorse. The final checks cleared both after one revision and five requests. |
+| Infeasible fixture run | Passed | A 200-guest brief with a 100-minor-unit cap retained its constraints. The run terminated with Needs attention after five calls. |
+| Failure fixtures | Passed | Malformed output stopped the chain. Injected timeout and quota errors preserved the draft and returned Incomplete. |
+| Gemini adapter transport test | Passed | The SDK serialised the system instruction, brief, and response schema. A mocked HTTP 429 produced quota feedback after one fetch. |
+| Production build and loopback API | Passed | TypeScript and Vite built successfully. The local API returned 405 for GET, 400 for invalid or malformed input, and 503 for a valid brief with missing Gemini credentials. |
+| Browser form and responsive layout | Passed | The production preview rendered two columns at the desktop viewport and one at the mobile viewport, without horizontal overflow. Keyboard submission of an INR brief showed the missing-key message. |
+| Client output inspection | Passed | The built assets contained no Gemini key variable, Gemini API hostname, or Mastermind system prompt. |
+| Live Gemini three-agent, correction, and infeasibility runs | Unexecuted | A server-side Gemini API key is required. Provider latency and generated review quality remain unmeasured. |
+| Browser checklist and audit using live generated results | Unexecuted | Requires a successful live run. |
+| Vercel-hosted runtime | Unexecuted | Deployment was outside the approved scope. |
+
+## Observed issues and changes
+
+- Windows Application Control prevented native Rollup from loading. Vite built and previewed successfully after switching to the official WebAssembly distribution.
+- In the first preview, the form did not retain the date populated by the browser test after another field changed. The form now reads native form values on submission. The keyboard submission check reached the server after that change.
+- The initial SDK retry configuration discarded the HTTP status from a mocked 429. Omitting the retry wrapper preserved the status and the one-request limit. The regression test passed.
+- No live outputs were available for prompt refinement. All runtime prompts remain at their initial version.
+
+## Live evaluation to run with a key
+
+1. Submit a 30-person team workshop, approximately a month out, with a SGD 3,000 budget. Inspect real assignments, plan items, findings, and the final status.
+2. Submit a 200-person catered banquet for tomorrow with a SGD 1 budget. Check that the brief is preserved, unsupported dependencies are disclosed, and the run ends after at most one revision.
+3. If a live draft produces a blocker, compare the two plan versions and independently verify the correction. Record the actual model identifier, call count, issues, changes, and final status. Fixture success alone does not establish live correction quality.
+
+## 2026-12-09 live integration follow-up
+
+The Vite development environment loaded a nonempty key and the `gemini-flash-latest` override. No credential values were recorded.
+
+| Check | Result | Observation |
+|---|---|---|
+| Network and authentication | Passed | Gemini endpoint reached in 144 ms. An authenticated lookup for the configured model returned metadata in 140 ms. Listing models returned HTTP 200. |
+| Original model generation | Failed | An SDK probe timed out at 60.0 s. A separate direct HTTPS probe timed out at 55.0 s. A direct probe with LOW thinking succeeded in 27.4 s and resolved the alias to `gemini-3.8-flash`, already beyond the original 22 s per-call limit. |
+| Replacement model probe | Passed | `gemini-3.5-flash-lite` returned text and STOP in 1.1 s on a minimal generation request. |
+| First live workshop attempt on the replacement model | Failed | Mastermind completed, then Gemini rejected Workhorse’s schema with HTTP 400 because it produced too many generation-constraint states. |
+| Workhorse format check | Failed, then corrected | After simplifying the transmitted schema, Workhorse generated schedule times that failed local HH:mm validation. Workhorse 1.0.1 and schema field descriptions now specify the exact formats. Full local validation remains active. |
+| First full draft and review after the format correction | Partial | All three agents completed the first pass. Devil’s Advocate flagged possible omitted fees or taxes. Gemini returned a server error on the revision request, and EventTriad retained the draft with Incomplete status. |
+| Complete live workshop run | Passed | A 30-person Singapore skills workshop for 23 January 2027 with a SGD 3,500 cap reached Reviewed in 14.3 s after five genuine calls. Mastermind assigned four tasks. Workhorse produced six schedule slots, four budget items, and three checklist actions. The programmatic check caught SGD 3,950 in estimated expenses, although the first independent review cited SGD 3,500. Workhorse revised the estimate to SGD 3,500. The second round of deterministic checks and independent review both cleared the plan. |
+| Live infeasible brief and Vercel-hosted runtime | Unexecuted | The follow-up verified the workshop and its revision using the local Vite server and real Gemini responses. |
+
+The default and local alias override were changed to the verified Flash Lite model. The original 22 s per-agent limit became 45 s, with 240 s for the server run, 250 s for the browser request, and 260 s for the configured Vercel function. The five-call cap remains in force. Error messages now distinguish the deadline, key or project access, quota, model availability, provider failures, and network failures.
+
+## 2026-12-09 dashboard and prompt evaluation
+
+The user reported a previous successful five-call University AI Hackathon plan for 100 participants on 20 December 2026 with a SGD 3,500 cap. The user observed a SGD 300 initial overrun and SGD 3,280 final expenditure, even though the revision text claimed SGD 3,500. The user also reported false blockers on valid post-event tasks.
+
+All three prompts moved to version 1.1.0. Workhorse assigns each checklist task a phase and labels material dependencies for confirmation. Devil’s Advocate checks phase-specific deadlines, logistical requirements, and unsupported assumptions. Budget findings and changes request qualitative evidence so the dashboard can use validated monetary calculations.
+
+| Verification | Result | Real observation |
+|---|---|---|
+| Phases and display regression | Passed | Automated tests confirmed dates for all three phases, same-day operation, invalid phase deadlines, currency formatting, readable resource labels, and review resolution states. |
+| SGD 6,000 event, 60 guests | Incomplete | Gemini produced a draft with legitimate post-event work and the validator reported only a budget overrun of SGD 600. Devil’s Advocate separately flagged reliance on a free venue. The revision was rejected by local output validation, after 17.7 s. |
+| SGD 8,500 paid-venue event, 60 guests | Passed and recorded | The 13 January 2027 hackathon reached Reviewed in 8.6 s with three agent calls. Calculated estimated spend was SGD 7,600 with SGD 900 remaining, and the checklist included all three phases. The initial plan passed review. The dashboard uses the genuine captured events in [recorded-run.json](src/recorded-run.json). |
+| SGD 7,500 paid-venue event, 60 guests | Passed on rerun | The first attempt was interrupted by a Vite development reload during editing. The production-preview rerun reached Reviewed in 16.4 s with calculated expenditure of SGD 7,300. No revision was requested. |
+| SGD 6,500 paid-venue event, 60 guests | Incomplete | Workhorse received a Gemini server error after 3.2 s. The planner returned Incomplete. |
+| SGD 7,000 paid-venue event, 60 guests | Passed | The production-preview run reached Reviewed in 8.7 s with calculated expenditure of SGD 6,699.80. No revision was requested. |
+| Original SGD 3,500 event, 100 guests | Passed on rerun | The production-preview replay stopped when the independent review failed output validation. The same brief then completed with all three agents, no findings, and calculated expenditure of SGD 3,500. The invalid review did not recur during the diagnostic run. |
+| Correction after prompt update | Partially verified | The live SGD 6,000 run triggered a revision but did not complete it. Deterministic tests passed the five-call correction path with separate programmatic and reviewer findings. The earlier live integration follow-up above completed a genuine five-call correction before this change. |
+| Browser walkthrough | Passed | Example fields populated with a future date. The recorded demo showed the captured outputs. Schedule, Budget, Checklist, and Audit navigation worked, and a completed checklist item remained checked after changing views. At desktop and mobile viewport widths there was no page-level horizontal overflow. |
+| Final automated suite and production build | Passed | All 13 tests passed. TypeScript and Vite built successfully, and the built assets contained no server-only Gemini markers. |
+
+## 2026-12-09 submission readiness
+
+The earlier SGD 6,000 revision stopped at Workhorse version 2 with the generic invalid-output message. The rejected response and validator diagnostic were not retained. The exact field or rule that failed cannot be recovered from that run. The later SGD 3,500 invalid review had the same diagnostic limitation.
+
+| Verification | Result | Observed outcome |
+|---|---|---|
+| Real five-call revision replay | Passed | The same SGD 6,000, 60-guest brief reached Reviewed in 31.7 s with all five stages completed. Devil’s Advocate reported one initial budget blocker. Workhorse produced version 2, and the second review cleared the blocker and reported one venue-dependency warning. Deterministic expenditure was SGD 5,550 in both versions, so this replay does not demonstrate savings. |
+| Strict reference diagnostic regression | Passed | The test injects an unknown blocker ID on Workhorse version 2. The output is rejected before re-review. Safe diagnostics capture `unknown-revision-finding-id` and omit the raw response. Schema and reference checks remain mandatory. |
+| Compiled Node server and live streaming after the prompt update | Passed | The server honoured PORT=4319, served the dashboard and compiled assets, returned 404 for private paths, and rejected invalid API input. A real Gemini run streamed its first progress event in 15 ms and all three agents reached Reviewed in 14.9 s. Estimated expenditure was SGD 5,600. This run required no revision. |
+| Docker and Cloud Run | Unexecuted | Docker CLI was installed, but the local Docker Desktop Linux engine was unavailable. The compiled Node server was exercised without Docker. No cloud resources were created and no deployment was attempted. |
+| Final submission checks | Passed | All 14 automated tests and both production builds passed. The prospective source set was approximately 205 KB. The configured key and common credential signatures were absent from the prospective submission and compiled assets. The repository had no commits or tracked files at verification time. |
+
+Workhorse 1.1.1 now specifies exact copying of input blocker IDs, including programmatic IDs. The server logs only the agent, version, run ID, safe validation category, and schema paths or static reference error codes. The five-call maximum and strict validation are unchanged.

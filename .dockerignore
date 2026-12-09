@@ -1,0 +1,17 @@
+**
+!package.json
+!package-lock.json
+!index.html
+!tsconfig.json
+!vite.config.ts
+!api/
+!api/**
+!server/
+!server/**
+!src/
+!src/**
+**/.env*
+**/*.pem
+**/*.key
+**/credentials*.json
+**/service-account*.json

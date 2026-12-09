@@ -1,0 +1,597 @@
+{
+  "brief": {
+    "eventType": "University AI Hackathon in Singapore with a paid venue and lunch",
+    "eventDate": "2027-01-13",
+    "budgetMinor": 850000,
+    "guestCount": 60,
+    "currency": "SGD"
+  },
+  "events": [
+    {
+      "type": "stage",
+      "agent": "mastermind",
+      "phase": "started",
+      "version": 1,
+      "runId": "bdaf23e6-6656-44c3-b50c-ef8cccb8f35c",
+      "sequence": 1,
+      "at": "2026-12-09T05:37:30.282Z"
+    },
+    {
+      "type": "stage",
+      "agent": "mastermind",
+      "phase": "finished",
+      "version": 1,
+      "runId": "bdaf23e6-6656-44c3-b50c-ef8cccb8f35c",
+      "sequence": 2,
+      "at": "2026-12-09T05:37:32.535Z"
+    },
+    {
+      "type": "assignments",
+      "assignments": {
+        "assumptions": [
+          "The venue rental and lunch catering can be secured within the SGD 8,500.00 total budget for 60 attendees.",
+          "Essential equipment such as Wi-Fi, power strips, and presentation displays are included or adequately budgeted."
+        ],
+        "feasibilityConcerns": [
+          "Venue availability and paid venue pricing in Singapore for 60 participants must be confirmed to ensure it fits within the 850,000 minor units (SGD 8,500) limit."
+        ],
+        "tasks": [
+          {
+            "id": "task_schedule",
+            "assignee": "workhorse",
+            "artifact": "schedule",
+            "instruction": "Draft a comprehensive event schedule for the University AI Hackathon on 2027-01-13, incorporating setup, opening remarks, hacking blocks, transitions, lunch, judging, awards, and close.",
+            "acceptanceCriteria": [
+              "Schedule includes setup, guest activities, transitions, and close.",
+              "Timings align with the event date of 2027-01-13."
+            ],
+            "dependsOn": []
+          },
+          {
+            "id": "task_budget",
+            "assignee": "workhorse",
+            "artifact": "budget",
+            "instruction": "Allocate the SGD 8,500.00 (850,000 minor units) budget across essential costs including paid venue, lunch catering for 60 guests, materials, and applicable fees.",
+            "acceptanceCriteria": [
+              "Total planned expenses do not exceed 850,000 minor units.",
+              "Covers venue, food, and fees in SGD."
+            ],
+            "dependsOn": []
+          },
+          {
+            "id": "task_checklist",
+            "assignee": "workhorse",
+            "artifact": "checklist",
+            "instruction": "Create an operational checklist specifying owners and phased deadlines for preparation, event-day operations, and follow-up.",
+            "acceptanceCriteria": [
+              "Includes preparation, event-day operations, and follow-up phases.",
+              "Assigns clear owners and deadlines for each checklist item."
+            ],
+            "dependsOn": []
+          },
+          {
+            "id": "task_review",
+            "assignee": "advocate",
+            "artifact": "review",
+            "instruction": "Review the schedule, budget, and checklist for alignment with the original brief constraints, flagging any unconfirmed venue or catering assumptions.",
+            "acceptanceCriteria": [
+              "Evaluates the schedule, budget, and checklist against the brief constraints.",
+              "Explicitly flags unverified venue availability and pricing risks."
+            ],
+            "dependsOn": [
+              "task_schedule",
+              "task_budget",
+              "task_checklist"
+            ]
+          }
+        ]
+      },
+      "runId": "bdaf23e6-6656-44c3-b50c-ef8cccb8f35c",
+      "sequence": 3,
+      "at": "2026-12-09T05:37:32.536Z"
+    },
+    {
+      "type": "stage",
+      "agent": "workhorse",
+      "phase": "started",
+      "version": 1,
+      "runId": "bdaf23e6-6656-44c3-b50c-ef8cccb8f35c",
+      "sequence": 4,
+      "at": "2026-12-09T05:37:32.536Z"
+    },
+    {
+      "type": "stage",
+      "agent": "workhorse",
+      "phase": "finished",
+      "version": 1,
+      "runId": "bdaf23e6-6656-44c3-b50c-ef8cccb8f35c",
+      "sequence": 5,
+      "at": "2026-12-09T05:37:37.508Z"
+    },
+    {
+      "type": "audit",
+      "audit": {
+        "version": 1,
+        "plan": {
+          "assumptions": [
+            "Venue availability and paid venue pricing in Singapore for 60 participants must be confirmed to ensure it fits within the 850,000 minor units (SGD 8,500) limit. If rates exceed expectations, budget shortfalls will occur.",
+            "Lunch catering and necessary equipment such as Wi-Fi, power strips, and presentation displays are assumed to be covered within the allocated budget, pending formal vendor quotes."
+          ],
+          "schedule": [
+            {
+              "id": "sch_setup",
+              "taskId": "task_schedule",
+              "title": "Venue Setup and AV Check",
+              "start": "08:00",
+              "end": "09:00",
+              "resourceIds": [
+                "res_venue",
+                "res_av"
+              ],
+              "guestProgramme": false,
+              "owner": "Workhorse",
+              "notes": "Setup tables, chairs, power strips, and test Wi-Fi and display."
+            },
+            {
+              "id": "sch_arrival",
+              "taskId": "task_schedule",
+              "title": "Participant Registration and Welcome",
+              "start": "09:00",
+              "end": "09:30",
+              "resourceIds": [
+                "res_venue",
+                "res_registration"
+              ],
+              "guestProgramme": true,
+              "owner": "Workhorse",
+              "notes": "Check in guests and distribute hackathon badges."
+            },
+            {
+              "id": "sch_opening",
+              "taskId": "task_schedule",
+              "title": "Opening Remarks and Briefing",
+              "start": "09:30",
+              "end": "10:00",
+              "resourceIds": [
+                "res_venue",
+                "res_av"
+              ],
+              "guestProgramme": true,
+              "owner": "Lead Organizer",
+              "notes": "Explain hackathon rules, themes, and judging criteria."
+            },
+            {
+              "id": "sch_hack_1",
+              "taskId": "task_schedule",
+              "title": "Hacking Block Part 1",
+              "start": "10:00",
+              "end": "12:30",
+              "resourceIds": [
+                "res_venue"
+              ],
+              "guestProgramme": true,
+              "owner": "Participants",
+              "notes": "Teams work on AI hackathon projects."
+            },
+            {
+              "id": "sch_lunch",
+              "taskId": "task_schedule",
+              "title": "Networking Lunch",
+              "start": "12:30",
+              "end": "13:30",
+              "resourceIds": [
+                "res_dining"
+              ],
+              "guestProgramme": true,
+              "owner": "Workhorse",
+              "notes": "Lunch catering served for all 60 attendees."
+            },
+            {
+              "id": "sch_hack_2",
+              "taskId": "task_schedule",
+              "title": "Hacking Block Part 2 and Submission",
+              "start": "13:30",
+              "end": "16:30",
+              "resourceIds": [
+                "res_venue"
+              ],
+              "guestProgramme": true,
+              "owner": "Participants",
+              "notes": "Finalize code and submit AI projects."
+            },
+            {
+              "id": "sch_judging",
+              "taskId": "task_schedule",
+              "title": "Project Presentations and Judging",
+              "start": "16:30",
+              "end": "17:30",
+              "resourceIds": [
+                "res_venue",
+                "res_av"
+              ],
+              "guestProgramme": true,
+              "owner": "Judges",
+              "notes": "Teams present their solutions to the panel."
+            },
+            {
+              "id": "sch_awards",
+              "taskId": "task_schedule",
+              "title": "Awards Ceremony and Closing",
+              "start": "17:30",
+              "end": "18:00",
+              "resourceIds": [
+                "res_venue",
+                "res_av"
+              ],
+              "guestProgramme": true,
+              "owner": "Lead Organizer",
+              "notes": "Announce winners, distribute prizes, and close event."
+            },
+            {
+              "id": "sch_teardown",
+              "taskId": "task_schedule",
+              "title": "Teardown and Venue Departure",
+              "start": "18:00",
+              "end": "19:00",
+              "resourceIds": [
+                "res_venue"
+              ],
+              "guestProgramme": false,
+              "owner": "Workhorse",
+              "notes": "Pack up materials and clear venue space."
+            }
+          ],
+          "budgetItems": [
+            {
+              "id": "bud_venue",
+              "taskId": "task_budget",
+              "category": "Venue",
+              "description": "Paid venue rental for full day in Singapore",
+              "quantity": 1,
+              "unitCostMinor": 350000,
+              "priceStatus": "estimate",
+              "estimateBasis": "standard venue rental estimate for 60-person event, vendor quote pending"
+            },
+            {
+              "id": "bud_lunch",
+              "taskId": "task_budget",
+              "category": "Catering",
+              "description": "Lunch catering per guest",
+              "quantity": 60,
+              "unitCostMinor": 5000,
+              "priceStatus": "estimate",
+              "estimateBasis": "planning allowance per guest for catered lunch, vendor quote pending"
+            },
+            {
+              "id": "bud_materials",
+              "taskId": "task_budget",
+              "category": "Materials",
+              "description": "Hackathon signage, badges, and miscellaneous supplies",
+              "quantity": 60,
+              "unitCostMinor": 1000,
+              "priceStatus": "estimate",
+              "estimateBasis": "standard materials allowance per participant"
+            },
+            {
+              "id": "bud_fees",
+              "taskId": "task_budget",
+              "category": "Fees",
+              "description": "Contingency and administrative fees",
+              "quantity": 1,
+              "unitCostMinor": 50000,
+              "priceStatus": "estimate",
+              "estimateBasis": "general contingency reserve for unforeseen operational costs"
+            }
+          ],
+          "checklist": [
+            {
+              "id": "chk_1",
+              "taskId": "task_checklist",
+              "action": "Finalize and sign venue contract",
+              "owner": "Workhorse",
+              "phase": "pre-event",
+              "dueDate": "2026-12-20"
+            },
+            {
+              "id": "chk_2",
+              "taskId": "task_checklist",
+              "action": "Confirm catering headcount and menu selections",
+              "owner": "Workhorse",
+              "phase": "pre-event",
+              "dueDate": "2027-01-05"
+            },
+            {
+              "id": "chk_3",
+              "taskId": "task_checklist",
+              "action": "Execute venue setup, AV check, and registration desk deployment",
+              "owner": "Workhorse",
+              "phase": "event-day",
+              "dueDate": "2027-01-13"
+            },
+            {
+              "id": "chk_4",
+              "taskId": "task_checklist",
+              "action": "Send post-event feedback survey to attendees",
+              "owner": "Advocate",
+              "phase": "post-event",
+              "dueDate": "2027-01-14"
+            }
+          ],
+          "changes": []
+        },
+        "totals": {
+          "lines": {
+            "bud_venue": 350000,
+            "bud_lunch": 300000,
+            "bud_materials": 60000,
+            "bud_fees": 50000
+          },
+          "total": 760000,
+          "remaining": 90000
+        },
+        "findings": []
+      },
+      "runId": "bdaf23e6-6656-44c3-b50c-ef8cccb8f35c",
+      "sequence": 6,
+      "at": "2026-12-09T05:37:37.508Z"
+    },
+    {
+      "type": "stage",
+      "agent": "advocate",
+      "phase": "started",
+      "version": 1,
+      "runId": "bdaf23e6-6656-44c3-b50c-ef8cccb8f35c",
+      "sequence": 7,
+      "at": "2026-12-09T05:37:37.508Z"
+    },
+    {
+      "type": "stage",
+      "agent": "advocate",
+      "phase": "finished",
+      "version": 1,
+      "runId": "bdaf23e6-6656-44c3-b50c-ef8cccb8f35c",
+      "sequence": 8,
+      "at": "2026-12-09T05:37:38.790Z"
+    },
+    {
+      "type": "audit",
+      "audit": {
+        "version": 1,
+        "plan": {
+          "assumptions": [
+            "Venue availability and paid venue pricing in Singapore for 60 participants must be confirmed to ensure it fits within the 850,000 minor units (SGD 8,500) limit. If rates exceed expectations, budget shortfalls will occur.",
+            "Lunch catering and necessary equipment such as Wi-Fi, power strips, and presentation displays are assumed to be covered within the allocated budget, pending formal vendor quotes."
+          ],
+          "schedule": [
+            {
+              "id": "sch_setup",
+              "taskId": "task_schedule",
+              "title": "Venue Setup and AV Check",
+              "start": "08:00",
+              "end": "09:00",
+              "resourceIds": [
+                "res_venue",
+                "res_av"
+              ],
+              "guestProgramme": false,
+              "owner": "Workhorse",
+              "notes": "Setup tables, chairs, power strips, and test Wi-Fi and display."
+            },
+            {
+              "id": "sch_arrival",
+              "taskId": "task_schedule",
+              "title": "Participant Registration and Welcome",
+              "start": "09:00",
+              "end": "09:30",
+              "resourceIds": [
+                "res_venue",
+                "res_registration"
+              ],
+              "guestProgramme": true,
+              "owner": "Workhorse",
+              "notes": "Check in guests and distribute hackathon badges."
+            },
+            {
+              "id": "sch_opening",
+              "taskId": "task_schedule",
+              "title": "Opening Remarks and Briefing",
+              "start": "09:30",
+              "end": "10:00",
+              "resourceIds": [
+                "res_venue",
+                "res_av"
+              ],
+              "guestProgramme": true,
+              "owner": "Lead Organizer",
+              "notes": "Explain hackathon rules, themes, and judging criteria."
+            },
+            {
+              "id": "sch_hack_1",
+              "taskId": "task_schedule",
+              "title": "Hacking Block Part 1",
+              "start": "10:00",
+              "end": "12:30",
+              "resourceIds": [
+                "res_venue"
+              ],
+              "guestProgramme": true,
+              "owner": "Participants",
+              "notes": "Teams work on AI hackathon projects."
+            },
+            {
+              "id": "sch_lunch",
+              "taskId": "task_schedule",
+              "title": "Networking Lunch",
+              "start": "12:30",
+              "end": "13:30",
+              "resourceIds": [
+                "res_dining"
+              ],
+              "guestProgramme": true,
+              "owner": "Workhorse",
+              "notes": "Lunch catering served for all 60 attendees."
+            },
+            {
+              "id": "sch_hack_2",
+              "taskId": "task_schedule",
+              "title": "Hacking Block Part 2 and Submission",
+              "start": "13:30",
+              "end": "16:30",
+              "resourceIds": [
+                "res_venue"
+              ],
+              "guestProgramme": true,
+              "owner": "Participants",
+              "notes": "Finalize code and submit AI projects."
+            },
+            {
+              "id": "sch_judging",
+              "taskId": "task_schedule",
+              "title": "Project Presentations and Judging",
+              "start": "16:30",
+              "end": "17:30",
+              "resourceIds": [
+                "res_venue",
+                "res_av"
+              ],
+              "guestProgramme": true,
+              "owner": "Judges",
+              "notes": "Teams present their solutions to the panel."
+            },
+            {
+              "id": "sch_awards",
+              "taskId": "task_schedule",
+              "title": "Awards Ceremony and Closing",
+              "start": "17:30",
+              "end": "18:00",
+              "resourceIds": [
+                "res_venue",
+                "res_av"
+              ],
+              "guestProgramme": true,
+              "owner": "Lead Organizer",
+              "notes": "Announce winners, distribute prizes, and close event."
+            },
+            {
+              "id": "sch_teardown",
+              "taskId": "task_schedule",
+              "title": "Teardown and Venue Departure",
+              "start": "18:00",
+              "end": "19:00",
+              "resourceIds": [
+                "res_venue"
+              ],
+              "guestProgramme": false,
+              "owner": "Workhorse",
+              "notes": "Pack up materials and clear venue space."
+            }
+          ],
+          "budgetItems": [
+            {
+              "id": "bud_venue",
+              "taskId": "task_budget",
+              "category": "Venue",
+              "description": "Paid venue rental for full day in Singapore",
+              "quantity": 1,
+              "unitCostMinor": 350000,
+              "priceStatus": "estimate",
+              "estimateBasis": "standard venue rental estimate for 60-person event, vendor quote pending"
+            },
+            {
+              "id": "bud_lunch",
+              "taskId": "task_budget",
+              "category": "Catering",
+              "description": "Lunch catering per guest",
+              "quantity": 60,
+              "unitCostMinor": 5000,
+              "priceStatus": "estimate",
+              "estimateBasis": "planning allowance per guest for catered lunch, vendor quote pending"
+            },
+            {
+              "id": "bud_materials",
+              "taskId": "task_budget",
+              "category": "Materials",
+              "description": "Hackathon signage, badges, and miscellaneous supplies",
+              "quantity": 60,
+              "unitCostMinor": 1000,
+              "priceStatus": "estimate",
+              "estimateBasis": "standard materials allowance per participant"
+            },
+            {
+              "id": "bud_fees",
+              "taskId": "task_budget",
+              "category": "Fees",
+              "description": "Contingency and administrative fees",
+              "quantity": 1,
+              "unitCostMinor": 50000,
+              "priceStatus": "estimate",
+              "estimateBasis": "general contingency reserve for unforeseen operational costs"
+            }
+          ],
+          "checklist": [
+            {
+              "id": "chk_1",
+              "taskId": "task_checklist",
+              "action": "Finalize and sign venue contract",
+              "owner": "Workhorse",
+              "phase": "pre-event",
+              "dueDate": "2026-12-20"
+            },
+            {
+              "id": "chk_2",
+              "taskId": "task_checklist",
+              "action": "Confirm catering headcount and menu selections",
+              "owner": "Workhorse",
+              "phase": "pre-event",
+              "dueDate": "2027-01-05"
+            },
+            {
+              "id": "chk_3",
+              "taskId": "task_checklist",
+              "action": "Execute venue setup, AV check, and registration desk deployment",
+              "owner": "Workhorse",
+              "phase": "event-day",
+              "dueDate": "2027-01-13"
+            },
+            {
+              "id": "chk_4",
+              "taskId": "task_checklist",
+              "action": "Send post-event feedback survey to attendees",
+              "owner": "Advocate",
+              "phase": "post-event",
+              "dueDate": "2027-01-14"
+            }
+          ],
+          "changes": []
+        },
+        "totals": {
+          "lines": {
+            "bud_venue": 350000,
+            "bud_lunch": 300000,
+            "bud_materials": 60000,
+            "bud_fees": 50000
+          },
+          "total": 760000,
+          "remaining": 90000
+        },
+        "findings": [],
+        "review": {
+          "findings": [],
+          "priorFindings": []
+        }
+      },
+      "runId": "bdaf23e6-6656-44c3-b50c-ef8cccb8f35c",
+      "sequence": 9,
+      "at": "2026-12-09T05:37:38.790Z"
+    },
+    {
+      "type": "result",
+      "status": "reviewed",
+      "message": "Independent review complete. No blocking issues remain.",
+      "runId": "bdaf23e6-6656-44c3-b50c-ef8cccb8f35c",
+      "sequence": 10,
+      "at": "2026-12-09T05:37:38.790Z"
+    }
+  ],
+  "checked": []
+}
