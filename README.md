@@ -40,6 +40,8 @@ Role-specific system prompts separate drafting from independent review. Decompos
 
 All **18 automated tests** and both production builds passed. A clean Linux Docker build, runtime smoke test, and the automated Cloud Build check passed. [Deployment build](https://console.cloud.google.com/cloud-build/builds/23ecc79b-6456-457d-bf14-bc19f26d6911?project=144300643970)
 
+The local submission candidate passed **25 automated tests**, strict TypeScript checks, both production builds, and a clean Linux image smoke test. It keeps verified review verdicts consistent with blocker counts, avoids inferring resolutions from capped findings, validates saved sessions and streamed results, and puts keyboard focus on the Audit heading. [Candidate verification](PROMPT_EVALUATION.md#2026-12-09-targeted-quality-improvements)
+
 On the public Cloud Run service, the dashboard and JavaScript asset returned HTTP 200. A live Birthday Celebration request streamed all five agent stages in 15.5 s and ended **Needs attention**, with blockers still open after revision. [Hosted verification](PROMPT_EVALUATION.md#2026-12-09-public-cloud-run-verification)
 
 **User-verified Cloud Run run:** University AI Hackathon, 100 guests, SGD 3,500 budget. The estimated expenditure fell from **SGD 3,650 to SGD 3,490**, a reduction of **SGD 160**. Both blocking findings, one programmatic and one from Devil’s Advocate, were resolved. The run finished in **23.3 s** with status **Reviewed**. [Screenshot-backed manual verification](PROMPT_EVALUATION.md#user-observed-cloud-run-hackathon-verification)
@@ -67,6 +69,7 @@ Copy-Item .env.example .env.local
 Set `GEMINI_API_KEY` in the ignored `.env.local` file. `GEMINI_MODEL` defaults to `gemini-3.5-flash-lite`. Run `npm.cmd run dev` for development, or use the commands below for the compiled Node server at [localhost:8080](http://localhost:8080).
 
 ```powershell
+npm.cmd run check
 npm.cmd test
 npm.cmd run build
 npm.cmd start

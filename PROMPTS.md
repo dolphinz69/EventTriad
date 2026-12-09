@@ -1079,3 +1079,253 @@ Do not expose credentials, force-push or deploy anything yet.
 
 Report the repository URL, commit status and any errors.
 ````
+
+
+### 11. Code quality audit request
+
+````text
+# Role
+
+Act as a senior software engineer and technical code quality auditor.
+
+# Context
+
+EventTriad has been successfully submitted to PromptWars x Syntax Squad.
+
+
+
+The official automated evaluation returned:
+
+- Overall: 95.92/100
+- Code quality: 86/100
+- Security: 98/100
+- Efficiency: 100/100
+- Testing: 98/100
+- Accessibility: 96/100
+- Problem statement alignment: 100/100
+
+Current leaderboard rank: 16 out of 673.
+
+
+
+One submission attempt remains, and the highest evaluation score is retained.
+
+
+
+The successful submission corresponds to commit 3e8f045.
+
+# Objective
+
+Identify meaningful opportunities to improve code quality without introducing regressions in the other evaluation categories.
+
+# Task
+
+Conduct a comprehensive, read-only audit of the repository.
+
+
+
+Inspect:
+
+- Code organisation and modularity.
+- Function and component complexity.
+- Separation of concerns.
+- Code duplication.
+- TypeScript type safety.
+- Naming conventions and readability.
+- Error handling.
+- Maintainability.
+- Dead code and unused dependencies.
+- Linting and static analysis configuration.
+- Documentation of complex logic.
+- Relevant security and accessibility weaknesses.
+
+Identify actual weaknesses using specific files and line references.
+
+
+
+For each finding, provide:
+
+- Severity.
+- Evidence.
+- Proposed correction.
+- Expected engineering benefit.
+- Regression risk.
+- Verification requirements.
+
+Prioritise high-impact, low-risk improvements.
+
+# Constraints
+
+Do not modify any files yet.\
+Do not commit, push or deploy.\
+Preserve the existing three-agent architecture, runtime prompts, UI and application behaviour.\
+Do not weaken validation.\
+Do not introduce unnecessary dependencies.\
+Do not make superficial changes solely to manipulate the automated evaluator.\
+Do not claim that a particular change guarantees a higher competition score.
+
+# Deliverable
+
+Provide a prioritised code quality improvement plan, separating essential improvements from optional refactoring.
+
+
+
+Recommend whether the identified improvements justify using the remaining submission attempt.
+
+
+
+Proceed autonomously with the audit only.
+````
+
+### 12. Targeted reliability implementation prompt
+
+````text
+# Role
+
+Act as a senior software engineer specialising in software reliability, maintainability and regression prevention.
+
+# Context
+
+EventTriad's first competition submission achieved:
+
+- Overall: 95.92/100
+- Code quality: 86/100
+- Security: 98/100
+- Efficiency: 100/100
+- Testing: 98/100
+- Accessibility: 96/100
+- Problem statement alignment: 100/100
+
+One submission attempt remains, and the highest score is retained.
+
+
+
+The successful baseline is commit 3e8f045.
+
+
+
+I approve a targeted improvement plan based on your completed code quality audit.
+
+# Priority 1 — Correct audit consistency
+
+Implement the two reproduced high-severity fixes:
+
+1. Ensure explicit re-review verdicts, finding severity, remaining blocker counts and displayed resolution labels are consistent.
+2. Prevent capped programmatic finding lists from falsely marking unresolved issues as resolved.
+
+Use a clear, shared source of truth for review outcomes where practical.
+
+
+
+Preserve the bounded findings payload and five-request limit.
+
+
+
+Add regression tests covering all reproduced defects, genuine corrections, repeated warnings, repeated blockers and incomplete reviews.
+
+# Priority 2 — Runtime boundary validation
+
+Implement targeted validation of persisted sessions and streamed NDJSON events using the existing Zod dependency and domain contracts.
+
+
+
+Ensure:
+
+- Invalid stored sessions cannot crash the application.
+- Existing valid sessions and migrations remain compatible.
+- Historical event dates remain supported during restoration.
+- Malformed or incomplete streams are handled gracefully.
+- Previously validated partial results are preserved.
+- Recorded demonstrations remain functional.
+
+Keep this change logically separate so it can be reverted independently if compatibility problems arise.
+
+# Priority 3 — Accessibility
+
+Implement the identified keyboard focus and result navigation improvements.
+
+
+
+Preserve the existing visual design and interactions.
+
+
+
+Verify keyboard navigation, visible focus and responsive behaviour.
+
+# Priority 4 — Targeted maintainability improvements
+
+Where low-risk and directly relevant:
+
+- Consolidate duplicated review outcome logic.
+- Remove confirmed unused code and parameters.
+- Improve naming and readability in modified functions.
+- Add concise comments explaining non-obvious validation and resolution rules.
+- Introduce a dependency-free static checking command.
+- Enable unused-variable and parameter checks if the existing code passes after targeted cleanup.
+
+Do not perform broad architectural refactoring or introduce unnecessary dependencies.
+
+# Verification
+
+Execute:
+
+1. All existing 18 automated tests.
+2. New regression tests covering the identified defects.
+3. Strict TypeScript and relevant static checks.
+4. Both production builds.
+5. Linux Docker build and runtime smoke tests.
+6. Recorded demonstration verification.
+7. Desktop and mobile regression checks.
+8. At least one genuine live Gemini planning run, including revision and re-review if obtained within reasonable API usage.
+
+Do not claim unexecuted tests as passed.
+
+# Documentation
+
+Append the actual code quality audit request and this implementation prompt to PROMPTS.md.
+
+
+
+Update PROMPT_EVALUATION.md with:
+
+- Reproduced defects.
+- Implemented corrections.
+- Actual regression test results.
+- Remaining limitations.
+- Comparison against the original submitted version.
+
+Update README.md with the latest verified test count and relevant improvements.
+
+
+
+Preserve all previous evaluation records.
+
+# Constraints
+
+- Preserve the working baseline commit and Git history.
+- Preserve runtime agent prompts, Gemini integration and three-agent architecture.
+- Do not weaken any validation.
+- Do not redesign the UI.
+- Do not modify the recorded demonstration data.
+- Do not expose credentials.
+- Do not implement unnecessary features.
+- Do not attempt to manipulate the competition evaluator.
+- Prioritise correctness and maintainability over speculative score improvements.
+- Keep the changes focused and time-efficient.
+
+# Completion
+
+If verification fails, resolve the issue or revert the affected improvement.
+
+
+
+Do not push or deploy yet.
+
+
+
+Report the exact changes, actual verification results, regression risks and whether the improved version is ready for the final competition submission.
+
+
+
+Proceed autonomously.
+````

@@ -290,7 +290,7 @@ test('provider timeout and quota errors preserve the last displayable draft', as
 });
 
 test('Gemini adapter sends the system instruction and schema and does not retry a 429', async (t) => {
-  const requests = t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+  const requests = t.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, _init?: RequestInit) => {
     return Response.json({ error: { code: 429, message: 'Quota exceeded', status: 'RESOURCE_EXHAUSTED' } }, { status: 429 });
   });
   const generate = gemini('test-only-key', 'gemini-flash-latest', new AbortController().signal);

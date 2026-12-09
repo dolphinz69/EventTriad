@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { createRoot } from 'react-dom/client';
 import { currencies, localDate, validateBrief, type Agent, type Audit, type Brief, type RunEvent } from '../server/contracts';
 import { CLIENT_TIMEOUT_MS } from './planning-limits';
-import { consumePlanStream, restoreSession, sessionSchema, SESSION_KEY, type Session } from './run-boundary';
+import { consumePlanStream, restoreSession, sessionSchema, SESSION_KEY } from './run-boundary';
 import { displayNarrative, issueCounts, money } from './presentation';
 import { AuditPanel, Budget, Checklist, ReviewOverview, Schedule } from './result-panels';
 import recorded from './recorded-run.json';
@@ -51,7 +51,9 @@ function PresetList({ onSelect }: { onSelect: (preset: typeof presets[number]) =
   </button>)}</div>;
 }
 
-function Collaboration({ events, audits, navigate, currency }: { events: RunEvent[]; audits: Audit[]; navigate: (view: View) => void; currency: string }) {
+function Collaboration({ events, audits, openAudit, currency }: {
+  events: RunEvent[]; audits: Audit[]; openAudit: () => void; currency: string;
+}) {
   const assignments = events.find(event => event.type === 'assignments')?.assignments;
   const stages = events.filter(event => event.type === 'stage');
   const latestStage = stages.at(-1);
@@ -88,7 +90,7 @@ function Collaboration({ events, audits, navigate, currency }: { events: RunEven
         <strong>Version {audit.version} outputs</strong>
         <p>Workhorse produced {audit.plan.schedule.length} schedule entries, {audit.plan.budgetItems.length} cost estimates, and {audit.plan.checklist.length} checklist tasks.</p>
         <p>{audit.review ? 'Devil’s Advocate reported ' + audit.review.findings.length + ' findings.' : 'Independent review has not completed.'} Programmatic checks reported {audit.findings.length}.</p>
-        <button type="button" className="text-button" onClick={() => navigate('Audit')}>View review and changes</button>
+        <button type="button" className="text-button" onClick={openAudit}>View review and changes</button>
       </article>)}
     </details>}
   </section>;
@@ -122,6 +124,8 @@ function App() {
   const startedAt = useRef(0);
   const form = useRef<HTMLFormElement>(null);
   const workspaceHeading = useRef<HTMLHeadingElement>(null);
+  const auditHeading = useRef<HTMLHeadingElement>(null);
+  const focusAuditOnNavigation = useRef(false);
   const active = demo ? recordedRun : session;
   const saved = active?.brief;
   const events = active?.events ?? [];
@@ -145,6 +149,21 @@ function App() {
     const timer = window.setInterval(() => setNow(Date.now()), 250);
     return () => clearInterval(timer);
   }, [running]);
+
+  useEffect(() => {
+    if (view !== 'Audit' || !focusAuditOnNavigation.current) return;
+    focusAuditOnNavigation.current = false;
+    auditHeading.current?.focus();
+  }, [view]);
+
+  function openAudit() {
+    if (view === 'Audit') {
+      auditHeading.current?.focus();
+      return;
+    }
+    focusAuditOnNavigation.current = true;
+    navigate('Audit');
+  }
 
   function fillExample(preset: typeof presets[number]) {
     const example = {
@@ -258,7 +277,7 @@ function App() {
             {latest && <span className="version">Version {latest.version}</span>}
             <Metrics brief={saved} audits={audits} running={running} elapsed={elapsed} />
           </section>}
-          {saved && <Collaboration events={events} audits={audits} navigate={navigate} currency={saved.currency} />}
+          {saved && <Collaboration events={events} audits={audits} openAudit={openAudit} currency={saved.currency} />}
           {!saved && <section className="panel presets" aria-labelledby="presets-heading">
             <h3 id="presets-heading">Try an example</h3>
             <p className="muted">Choose a scenario to fill the brief, then generate a live plan.</p>
@@ -267,22 +286,24 @@ function App() {
           {saved && !latest && <section className="panel empty"><h2>{running ? 'Building your plan' : 'A plan is unavailable'}</h2>
             <p>{running ? 'Agent progress updates as each real request starts and completes.' : 'Review the message above and submit the brief again to start a new run.'}</p></section>}
           {latest && saved && <>
-            <nav className="tabs" aria-label="Plan sections">{tabs.map(tab => <button type="button" key={tab} aria-current={view === tab ? 'page' : undefined}
+            <nav className="tabs" aria-label="Plan sections">{tabs.map(tab => <button type="button" key={tab} id={'plan-nav-' + tab}
+              aria-current={view === tab ? 'page' : undefined} aria-controls="plan-result"
               onClick={() => navigate(tab)}>{tab}</button>)}</nav>
-            {view === 'Overview' && <>
-              <ReviewOverview audits={audits} brief={saved} status={state} elapsed={elapsed}
-                onAudit={() => navigate('Audit')} />
-              <section className="panel assumptions">
-              <h2>Assumptions to confirm</h2>
-              <p className="muted">Check these conditions before you commit funds or confirm the event.</p>
-              {latest.plan.assumptions.length ? <ul>{latest.plan.assumptions.map((value, i) => <li key={i}>{displayNarrative(value, saved.currency)}</li>)}</ul> :
-                <p>No assumptions were listed for this version. Vendor pricing and availability still require confirmation.</p>}
-              </section>
-            </>}
-            {view === 'Schedule' && <Schedule audit={latest} currency={saved.currency} />}
-            {view === 'Budget' && <Budget audit={latest} brief={saved} />}
-            {view === 'Checklist' && <Checklist audit={latest} checked={checked} toggle={toggle} running={running} />}
-            {view === 'Audit' && <AuditPanel audits={audits} brief={saved} status={state} />}
+            <div id="plan-result" role="region" aria-labelledby={'plan-nav-' + view}>
+              {view === 'Overview' && <>
+                <ReviewOverview audits={audits} brief={saved} status={state} elapsed={elapsed} onAudit={openAudit} />
+                <section className="panel assumptions">
+                  <h2>Assumptions to confirm</h2>
+                  <p className="muted">Check these conditions before you commit funds or confirm the event.</p>
+                  {latest.plan.assumptions.length ? <ul>{latest.plan.assumptions.map((value, i) => <li key={i}>{displayNarrative(value, saved.currency)}</li>)}</ul> :
+                    <p>No assumptions were listed for this version. Vendor pricing and availability still require confirmation.</p>}
+                </section>
+              </>}
+              {view === 'Schedule' && <Schedule audit={latest} currency={saved.currency} />}
+              {view === 'Budget' && <Budget audit={latest} brief={saved} />}
+              {view === 'Checklist' && <Checklist audit={latest} checked={checked} toggle={toggle} running={running} />}
+              {view === 'Audit' && <AuditPanel audits={audits} brief={saved} status={state} headingRef={auditHeading} />}
+            </div>
           </>}
           {saved && !running && <details className="panel preset-switch"><summary>Try another scenario</summary>
             <PresetList onSelect={fillExample} />

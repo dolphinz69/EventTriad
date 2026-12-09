@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import type { Audit, Brief, Finding } from '../server/contracts';
 import { allocations, blockerCount, displayNarrative, mayOmitFindings, money, originalOutcomes, phases, phaseNames,
   remainingBlockers, resourceLabel, reviewerText } from './presentation';
@@ -168,11 +169,13 @@ export function ReviewOverview({ audits, brief, status, elapsed, onAudit }: {
   </section>;
 }
 
-export function AuditPanel({ audits, brief, status }: { audits: Audit[]; brief: Brief; status?: string }) {
+export function AuditPanel({ audits, brief, status, headingRef }: {
+  audits: Audit[]; brief: Brief; status?: string; headingRef?: Ref<HTMLHeadingElement>;
+}) {
   const [before, after] = audits;
   const outcomes = originalOutcomes(before, after);
   return <section className="panel" aria-labelledby="audit-heading">
-    <h2 id="audit-heading">Review and corrections</h2>
+    <h2 id="audit-heading" ref={headingRef} tabIndex={-1}>Review and corrections</h2>
     <p className="muted">{after ? 'Compare the original draft with the revised plan and its independent re-review.' :
       status === 'reviewed' ? 'The initial plan passed review. No revision was needed.' :
         'Programmatic checks and independent reviewer findings appear here as they complete.'}</p>

@@ -147,3 +147,24 @@ The user manually observed this University AI Hackathon run on the deployed Clou
 | Findings resolved | Both the programmatic finding and the Devil’s Advocate finding |
 | Generation duration | 23.3 seconds |
 | Final status | **Reviewed** |
+
+## 2026-12-09 targeted quality improvements
+
+The submitted baseline is commit `3e8f045`, with 18 passing tests and an official score of 95.92/100. The candidate adds seven regression tests for 25 passing tests in total. Competition scoring was not rerun. The prompts, Gemini adapter, agent workflow, recorded demo data, and five-request limit were preserved.
+
+| Baseline defect | Implemented correction | Verification |
+|---|---|---|
+| A prior blocker marked resolved and repeated as a warning could leave one displayed blocker on a Reviewed plan. | Outcome matching distinguishes a warning from a repeated blocker and uses explicit re-review evidence. The overview and audit use the same outcome rules. | Tests cover a resolved blocker downgraded to a warning, a repeated blocker, an explicit open verdict, and incomplete re-review. Rendered estimates, evidence, sources, and remaining counts were checked. |
+| Filling the 30-finding list with other overlaps could hide a persistent original overlap and show it as Resolved. | Validation reports whether results were omitted. A missing match in a capped list is Unverified, and blocker comparisons indicate the displayed count is a lower bound. Old saturated audits are handled conservatively. | Tests reproduce the hidden overlap, exercise a legacy saturated audit, and verify a genuine correction. The 30-item payload and five-request workflow limits still pass. |
+| Parsed storage and NDJSON were trusted as TypeScript types. Invalid storage could crash rendering, and a trailing event could follow an already accepted verdict. | The client validates both boundaries with Zod and the existing domain schemas. It keeps validated progress, requires ordered events from one run, and accepts a terminal verdict only at clean EOF. The v1 checklist phase migration and historical brief dates are supported. | Boundary tests loaded the unchanged recorded fixture and past dates, migrated v1 phases, discarded malformed storage, accepted split chunks and CRLF, and retained partial results for malformed, reordered, interrupted, or trailing streams. |
+| The Audit shortcut replaced its own focused control without moving focus. | The result navigator names its controlled region. Both Audit shortcuts focus the destination heading with a visible outline. | On desktop and mobile, Enter and Space worked, focus reached the Audit heading, and the budget legend was accessible. The recorded demo opened successfully and its checklist state persisted across result views. No horizontal page overflow was observed at nominal 1,280 px and 390 px widths. |
+
+### Build and live verification
+
+- `npm.cmd run check` passed under strict TypeScript with unused-local, unused-parameter and implicit-return checks enabled. The first strict run caught an unused import, which was removed before re-running all checks.
+- All 25 tests passed. Both Windows production builds and a clean Linux x64 Docker build passed. The Linux image served the dashboard and compiled assets on PORT 4317, rejected invalid API input, and returned the expected missing-key response without credentials.
+- A genuine local University AI Hackathon run through the built browser UI completed all three agents in **8.4 s**. It reached **Reviewed** on the first pass, with SGD 3,500 estimated expenditure against the SGD 3,500 cap. Reload restored the live result.
+- A genuine Extreme Budget Challenge run took **27.1 s** and returned **Needs attention** after a provider retry left too few requests for revision and re-review. The completed review and blockers remained visible.
+- A single further Extreme attempt completed revision and independent re-review in **13.0 s** within five requests. The estimate fell from **INR 1,100 to INR 998**. The original programmatic overrun was verified as resolved, but the final review identified a blocking budget finding. The displayed blocker count remained **1 → 1**, and the final status was **Needs attention**.
+
+The capped-list rule deliberately leaves some original findings unverified when evidence is incomplete. Browser checks used Chromium at desktop and mobile widths and were not a full assistive-technology matrix. Gemini latency, provider errors, and inaccurate review prose remain possible. The existing monetary redaction can still suppress detail in a reviewer’s budget finding. The candidate was not pushed or deployed.
