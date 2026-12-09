@@ -131,3 +131,19 @@ Cloud Build reported exit code 1 from the build-stage `npm ci`. The same failure
 - One public Birthday Celebration request used a SGD 500 cap, 25 guests, and an event date of 13 January 2027. The NDJSON response sent its first progress event after 105 ms and completed all five agent stages in 15.5 s. The latest validated estimate was SGD 500. The run ended **Needs attention** because blockers remained after re-review.
 - The Hackathon correction and Extreme Budget Challenge outcomes in the preceding reliability section are genuine Gemini runs through the local production Node server. The hosted Birthday check was a separate run.
 - The documentation-only submission pass reran all 18 automated tests successfully. The Linux and Windows build results above remain the latest production build checks for the application code.
+
+### User-observed Cloud Run Hackathon verification
+
+The user manually observed this University AI Hackathon run on the deployed Cloud Run application and reported screenshot evidence. It is separate from the local production-server Hackathon run and the hosted Birthday Celebration check above.
+
+| Measure | Observed result |
+|---|---|
+| Attendance | 100 guests |
+| Budget cap | SGD 3,500 |
+| Initial estimated expenditure | SGD 3,650 |
+| Revised estimated expenditure | SGD 3,490 |
+| Estimated expenditure reduction | SGD 160 |
+| Blocking findings | 2 initially, 0 after revision |
+| Findings resolved | Both the programmatic finding and the Devil’s Advocate finding |
+| Generation duration | 23.3 seconds |
+| Final status | **Reviewed** |

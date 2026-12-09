@@ -42,6 +42,8 @@ All **18 automated tests** and both production builds passed. A clean Linux Dock
 
 On the public Cloud Run service, the dashboard and JavaScript asset returned HTTP 200. A live Birthday Celebration request streamed all five agent stages in 15.5 s and ended **Needs attention**, with blockers still open after revision. [Hosted verification](PROMPT_EVALUATION.md#2026-12-09-public-cloud-run-verification)
 
+**User-verified Cloud Run run:** University AI Hackathon, 100 guests, SGD 3,500 budget. The estimated expenditure fell from **SGD 3,650 to SGD 3,490**, a reduction of **SGD 160**. Both blocking findings, one programmatic and one from Devil’s Advocate, were resolved. The run finished in **23.3 s** with status **Reviewed**. [Screenshot-backed manual verification](PROMPT_EVALUATION.md#user-observed-cloud-run-hackathon-verification)
+
 | Live Gemini scenario | Observed outcome on the local production Node server |
 |---|---|
 | University Hackathon · 100 guests · SGD 3,500 cap | **Reviewed** in 26.1 s. Programmatic checks and the reviewer caught an estimated SGD 300 overrun. A five-call revision brought the estimate from SGD 3,800 to SGD 3,500, and re-review cleared the blocker. |

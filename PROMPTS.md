@@ -1047,3 +1047,35 @@ Do not fabricate results or expose credentials.
 
 Prioritise immediate submission readiness.
 ````
+
+### 10. GitHub upload approval prompt
+
+````text
+# Approval
+
+I authorise uploading EventTriad to my public GitHub repository.
+
+# Task
+
+Prepare and push the complete competition submission source code to:
+
+
+
+[https://github.com/dolphinz69/EventTriad](https://github.com/dolphinz69/EventTriad)
+
+# Requirements
+
+- Perform a final credential security check before committing.
+- Ensure .env.local, API keys, dependencies and build artifacts are excluded.
+- Include README.md, PROMPTS.md, PROMPT_EVALUATION.md and all runtime agent prompts.
+- Include Dockerfile and Google Cloud Run configuration.
+- Maintain only one Git branch named main.
+- Commit and push the verified source code.
+- Verify that the remote repository contains the intended files.
+
+Do not expose credentials, force-push or deploy anything yet.
+
+
+
+Report the repository URL, commit status and any errors.
+````
