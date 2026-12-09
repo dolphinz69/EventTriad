@@ -3,14 +3,21 @@ import { createRoot } from 'react-dom/client';
 import { currencies, localDate, validateBrief, type Agent, type Audit, type Brief, type RunEvent } from '../server/contracts';
 import { CLIENT_TIMEOUT_MS } from './planning-limits';
 import { displayNarrative, issueCounts, money } from './presentation';
-import { AuditPanel, Budget, Checklist, Schedule } from './result-panels';
+import { AuditPanel, Budget, Checklist, ReviewOverview, Schedule } from './result-panels';
 import recorded from './recorded-run.json';
 import './style.css';
 
 const agents = ['mastermind', 'workhorse', 'advocate'] as const;
 const names = { mastermind: 'Mastermind', workhorse: 'Workhorse', advocate: 'Devil’s Advocate' };
-const roles = { mastermind: 'Decomposes the brief', workhorse: 'Builds and revises the plan', advocate: 'Reviews it independently' };
-const marks = { mastermind: '◇', workhorse: '▦', advocate: '◎' };
+const roles = { mastermind: 'Turns the brief into tasks', workhorse: 'Drafts and revises the plan', advocate: 'Challenges costs and logistics' };
+const presets = [
+  { name: 'University Hackathon', eventType: 'University AI Hackathon', budget: 3500, currency: 'SGD', guests: 100,
+    description: 'Plan a full-day programme, meal breaks, and venue logistics.' },
+  { name: 'Birthday Celebration', eventType: 'Birthday Celebration', budget: 500, currency: 'SGD', guests: 25,
+    description: 'Balance food, activities, and essentials on a modest budget.' },
+  { name: 'Extreme Budget Challenge', eventType: 'Community Celebration', budget: 1000, currency: 'INR', guests: 500,
+    description: 'See how the reviewer flags costs and assumptions that may be infeasible.' },
+] as const;
 const tabs = ['Overview', 'Schedule', 'Budget', 'Checklist', 'Audit'] as const;
 type View = typeof tabs[number];
 type Session = { brief: Brief; events: RunEvent[]; checked: string[] };
@@ -71,7 +78,24 @@ async function consume(response: Response, onEvent: (event: RunEvent) => void) {
 }
 
 function AgentMark({ agent }: { agent: Agent }) {
-  return <span className={'avatar ' + agent} aria-hidden="true">{marks[agent]}</span>;
+  const paths = {
+    mastermind: 'M12 3 15 9 21 12 15 15 12 21 9 15 3 12 9 9Z M12 9v6 M9 12h6',
+    workhorse: 'M4 5h16v14H4z M4 10h16 M9 10v9 M13 14h4',
+    advocate: 'M12 3 20 6v5c0 5-3 8-8 10-5-2-8-5-8-10V6z M9 12l2 2 4-5',
+  };
+  return <span className={'avatar ' + agent} aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.55" strokeLinecap="round" strokeLinejoin="round"><path d={paths[agent]} /></svg>
+  </span>;
+}
+
+function PresetList({ onSelect }: { onSelect: (preset: typeof presets[number]) => void }) {
+  return <div className="preset-list">{presets.map((preset, index) => <button type="button" key={preset.name}
+    className="preset" onClick={() => onSelect(preset)}>
+    <span className={'preset-icon preset-' + index} aria-hidden="true">{['⌘', '✧', '↯'][index]}</span>
+    <span><strong>{preset.name}</strong><small>{preset.currency} {preset.budget.toLocaleString('en-SG')} · {preset.guests} guests</small>
+      <span className="preset-description">{preset.description}</span></span>
+    <span className="preset-arrow" aria-hidden="true">↗</span>
+  </button>)}</div>;
 }
 
 function Collaboration({ events, audits, navigate, currency }: { events: RunEvent[]; audits: Audit[]; navigate: (view: View) => void; currency: string }) {
@@ -84,7 +108,7 @@ function Collaboration({ events, audits, navigate, currency }: { events: RunEven
     {stages.length > 0 && <span className="version">{version === 2 ? 'Revision cycle' : 'Initial plan'}</span>}</div>
     <ol className="agents">{agents.map(agent => {
       const latest = stages.findLast(event => event.agent === agent);
-      return <li key={agent}>
+      return <li key={agent} className={agent}>
         <AgentMark agent={agent} /><div><strong>{names[agent]}</strong><small>{roles[agent]}</small></div>
         <span className={'agent-state ' + (latest?.phase ?? '')}>{latest ? stageLabels[latest.phase] : 'Waiting'}</span>
       </li>;
@@ -93,7 +117,7 @@ function Collaboration({ events, audits, navigate, currency }: { events: RunEven
       names[latestStage.agent] + ', version ' + latestStage.version + ', ' + stageLabels[latestStage.phase]}</span>
     {stages.length > 0 && <details>
       <summary>Run timeline and agent outputs</summary>
-      <ol className="activity" aria-label="Recorded agent stages">{stages.map(event =>
+      <ol className="activity" aria-label="Agent stages">{stages.map(event =>
         <li key={event.sequence}><time dateTime={event.at}>{new Date(event.at).toLocaleTimeString('en-SG', { timeZone: 'Asia/Singapore' })}</time>
           <span>{names[event.agent]} · {event.agent === 'mastermind' ? 'Assignments' : 'Version ' + event.version} · {stageLabels[event.phase]}</span></li>)}</ol>
       {assignments && <div className="task-list"><h3>Mastermind assignments</h3>
@@ -144,6 +168,7 @@ function App() {
   const busy = useRef(false);
   const startedAt = useRef(0);
   const form = useRef<HTMLFormElement>(null);
+  const workspaceHeading = useRef<HTMLHeadingElement>(null);
   const active = demo ? recordedRun : session;
   const saved = active?.brief;
   const events = active?.events ?? [];
@@ -168,22 +193,23 @@ function App() {
     return () => clearInterval(timer);
   }, [running]);
 
-  function fillExample() {
+  function fillExample(preset: typeof presets[number]) {
     const example = {
-      eventType: 'University AI Hackathon in Singapore with a paid venue and lunch',
-      eventDate: localDate(new Date(Date.now() + 35 * 86_400_000)), budget: '8500', currency: 'SGD', guests: '60',
+      eventType: preset.eventType, eventDate: localDate(new Date(Date.now() + 35 * 86_400_000)),
+      budget: String(preset.budget), currency: preset.currency, guests: String(preset.guests),
     };
     for (const [key, value] of Object.entries(example)) {
       const control = form.current?.elements.namedItem(key);
       if (control instanceof HTMLInputElement || control instanceof HTMLSelectElement) control.value = value;
     }
     setError('');
-    form.current?.querySelector('input')?.focus();
+    form.current?.querySelector<HTMLButtonElement>('button[type="submit"]')?.focus();
   }
 
   function toggleDemo() {
     setDemo(current => !current);
     navigate('Overview');
+    if (!demo) requestAnimationFrame(() => workspaceHeading.current?.focus());
   }
 
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -234,66 +260,80 @@ function App() {
 
   return <>
     <header className="top"><div className="shell brand"><span className="logo" aria-hidden="true">◈</span>
-      <strong>EventTriad</strong><span>Event planning studio</span></div></header>
+      <strong>EventTriad</strong><span>AI event planning</span></div></header>
     <main className="shell">
-      <div className="intro"><div><h1>Event planning workspace</h1>
-        <p>Turn a brief into a schedule, budget, and checklist with an independent AI review.</p></div>
-        <span className={'status ' + (state ?? '')} role="status">{status}</span>
-      </div>
+      <section className="hero" aria-labelledby="tagline">
+        <div className="hero-copy"><h1 id="tagline">Plan smarter. Catch mistakes before they happen.</h1>
+          <p>Turn an event brief into a schedule, budget, and checklist. An independent AI reviewer checks for gaps and sends blocking issues back for correction.</p>
+          <div className="hero-actions">
+            <a href="#event-brief" className="primary-link">Plan an event</a>
+            <button type="button" className="hero-demo" disabled={running} onClick={toggleDemo}>
+              <span aria-hidden="true">{demo ? '↶' : '▷'}</span>{demo ? 'Return to live workspace' : 'View recorded demo'}
+            </button>
+          </div>
+        </div>
+        <ol className="hero-agents" aria-label="How the three agents collaborate">{agents.map(agent =>
+          <li key={agent} className={agent}><AgentMark agent={agent} />
+            <div><strong>{names[agent]}</strong><small>{roles[agent]}</small></div></li>)}</ol>
+      </section>
       <div className="layout">
-        <aside><section className="panel brief-panel">
-          <div className="section-head"><h2>Event brief</h2></div>
+        <aside><section className="panel brief-panel" aria-labelledby="event-brief">
+          <div className="section-head"><h2 id="event-brief" tabIndex={-1}>Event brief</h2></div>
           <form ref={form} onSubmit={submit}>
             <fieldset disabled={running}>
               <label>Event type<input name="eventType" defaultValue={session?.brief.eventType} placeholder="e.g. University hackathon" required maxLength={160} /></label>
               <label>Event date<input name="eventDate" type="date" defaultValue={session?.brief.eventDate} min={localDate()} required /></label>
               <div className="form-row">
-                <label>Total budget<input name="budget" type="text" inputMode="decimal" defaultValue={session ? String(session.brief.budgetMinor / 100) : undefined} placeholder="8500" required /></label>
+                <label>Total budget<input name="budget" type="text" inputMode="decimal" defaultValue={session ? String(session.brief.budgetMinor / 100) : undefined} placeholder="3500" required /></label>
                 <label>Currency<select name="currency" defaultValue={session?.brief.currency ?? 'SGD'}>{currencies.map(code => <option key={code}>{code}</option>)}</select></label>
               </div>
-              <label>Guest count<input name="guests" type="number" min="1" max="100000" step="1" defaultValue={session?.brief.guestCount} placeholder="60" required /></label>
+              <label>Guest count<input name="guests" type="number" min="1" max="100000" step="1" defaultValue={session?.brief.guestCount} placeholder="100" required /></label>
               <small className="form-note">Singapore time · One event day</small>
-              <button type="submit">{running ? 'Generating plan…' : 'Generate live plan'}</button>
-              <button type="button" className="secondary" onClick={fillExample}>Try an example</button>
+              <button className="generate" type="submit">{running ? 'Generating plan…' : 'Generate live plan'} <span aria-hidden="true">→</span></button>
             </fieldset>
           </form>
           {error && <p role="alert" className="alert">{error}</p>}
-        </section>
-        <section className="panel demo-panel"><h2>Recorded demonstration</h2>
-          <p className="muted">Explore the output of a previous Gemini planning run.</p>
-          <button type="button" className="text-button" disabled={running} onClick={toggleDemo}>{demo ? 'Exit recorded demo' : 'View recorded demo'}</button>
         </section></aside>
 
         <div className="output">
-          {demo && <p className="notice demo-banner" role="status"><strong>Recorded demonstration</strong> · Previous Gemini run from {localDate(new Date(events[0].at))}. Live planning is available in the event brief.</p>}
+          <div className="workspace-head"><h2 tabIndex={-1} ref={workspaceHeading}>{demo ? 'Recorded demonstration' : 'Live workspace'}</h2>
+            <span className={'status ' + (state ?? '')} role="status">{status}</span></div>
+          {demo && <p className="notice demo-banner" role="status">Previous Gemini run from {localDate(new Date(events[0].at))}. Opening this result makes no API calls.</p>}
           {result && <p role={result.status === 'incomplete' ? 'alert' : 'status'} className={'notice ' + result.status}>{result.message}</p>}
           {saved && <section className="panel event-summary" aria-label="Event overview">
             <div><small>{saved.eventDate} · {saved.guestCount} guests</small><h2>{saved.eventType}</h2></div>
             {latest && <span className="version">Version {latest.version}</span>}
             <Metrics brief={saved} audits={audits} running={running} elapsed={elapsed} />
           </section>}
-          <Collaboration events={events} audits={audits} navigate={navigate} currency={saved?.currency ?? 'SGD'} />
-          {!saved && <section className="panel empty">
-            <div className="empty-mark" aria-hidden="true">◈</div><h2>Plan an event with three specialist agents</h2>
-            <p>Mastermind assigns the work, Workhorse drafts the plan, and Devil’s Advocate checks for gaps. If any check finds a blocker, the planner can revise and review the result once.</p>
+          {saved && <Collaboration events={events} audits={audits} navigate={navigate} currency={saved.currency} />}
+          {!saved && <section className="panel presets" aria-labelledby="presets-heading">
+            <h3 id="presets-heading">Try an example</h3>
+            <p className="muted">Choose a scenario to fill the brief, then generate a live plan.</p>
+            <PresetList onSelect={fillExample} />
           </section>}
           {saved && !latest && <section className="panel empty"><h2>{running ? 'Building your plan' : 'A plan is unavailable'}</h2>
             <p>{running ? 'Agent progress updates as each real request starts and completes.' : 'Review the message above and submit the brief again to start a new run.'}</p></section>}
           {latest && saved && <>
             <nav className="tabs" aria-label="Plan sections">{tabs.map(tab => <button type="button" key={tab} aria-current={view === tab ? 'page' : undefined}
               onClick={() => navigate(tab)}>{tab}</button>)}</nav>
-            {view === 'Overview' && <section className="panel assumptions">
+            {view === 'Overview' && <>
+              <ReviewOverview audits={audits} brief={saved} status={state} elapsed={elapsed}
+                onAudit={() => navigate('Audit')} />
+              <section className="panel assumptions">
               <h2>Assumptions to confirm</h2>
               <p className="muted">Check these conditions before you commit funds or confirm the event.</p>
               {latest.plan.assumptions.length ? <ul>{latest.plan.assumptions.map((value, i) => <li key={i}>{displayNarrative(value, saved.currency)}</li>)}</ul> :
                 <p>No assumptions were listed for this version. Vendor pricing and availability still require confirmation.</p>}
-              <button type="button" className="text-button" onClick={() => navigate('Audit')}>Inspect the review</button>
-            </section>}
+              </section>
+            </>}
             {view === 'Schedule' && <Schedule audit={latest} currency={saved.currency} />}
             {view === 'Budget' && <Budget audit={latest} brief={saved} />}
             {view === 'Checklist' && <Checklist audit={latest} checked={checked} toggle={toggle} running={running} />}
             {view === 'Audit' && <AuditPanel audits={audits} brief={saved} status={state} />}
           </>}
+          {saved && !running && <details className="panel preset-switch"><summary>Try another scenario</summary>
+            <PresetList onSelect={fillExample} />
+          </details>}
         </div>
       </div>
     </main>

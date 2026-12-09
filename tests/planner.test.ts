@@ -1,10 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { assignmentSchema, planSchema, reviewSchema, validateBrief, type Assignments, type Brief, type Plan, type RunEvent } from '../server/contracts';
 import { checkAssignments, validatePlan } from '../server/validation';
 import { ProviderError, runPlan, type Generate, type ValidationDiagnostic } from '../server/run';
 import { gemini } from '../server/gemini';
 import { displayNarrative, originalOutcomes, remainingBlockers, resourceLabel, reviewerText } from '../src/presentation';
+import { ReviewOverview } from '../src/result-panels';
 
 const today = '2026-12-09';
 const brief: Brief = { eventType: 'Team workshop', eventDate: '2027-01-20', budgetMinor: 30_000, guestCount: 20, currency: 'SGD' };
@@ -100,6 +103,27 @@ test('shows currency and labels and distinguishes verified, open and unverified 
   assert.equal(resourceLabel('res_main_hall'), 'Main Hall');
   assert.equal(displayNarrative('Confirm rental within 850,000 minor units (SGD 8,500).', 'SGD'), 'Confirm rental within SGD 8,500.00.');
   assert.equal(reviewerText('The total is SGD 3,500.00. Verify venue fees.', 'budget'), 'Verify venue fees.');
+});
+
+test('overview compares validated estimates and shows independent resolutions only after re-review', () => {
+  const limit = { ...brief, budgetMinor: 29_000 };
+  const before = validatePlan(plan, limit, today, 1);
+  before.review = reviewSchema.parse({ findings: [{ id: 'capacity', severity: 'blocking', category: 'capacity',
+    affectedItemIds: [], evidence: 'Capacity is unconfirmed.', requestedCorrection: 'Check the room capacity.' }], priorFindings: [] });
+  const fixed = { ...plan, budgetItems: [{ ...plan.budgetItems[0], unitCostMinor: 1400 }] };
+  const after = validatePlan(fixed, limit, today, 2);
+  const render = (status?: string) => renderToStaticMarkup(createElement(ReviewOverview, {
+    audits: [before, after], brief: limit, status, elapsed: 1500, onAudit: () => {},
+  }));
+  assert.match(render(), /Pending re-review/);
+  assert.doesNotMatch(render(), /Capacity verified for this room/);
+  after.review = reviewSchema.parse({ findings: [], priorFindings: [
+    { findingId: 'capacity', status: 'resolved', evidence: 'Capacity verified for this room.' },
+  ] });
+  const markup = render('reviewed');
+  for (const value of ['SGD 300.00', 'SGD 280.00', 'SGD 20.00 saved', 'Programmatic check',
+    'Devil’s Advocate', 'Capacity verified for this room.', '1.5 s generation']) assert.ok(markup.includes(value), value);
+  assert.match(markup, /<small>Original<\/small>2[\s\S]*?<small>Remaining<\/small>0/);
 });
 
 test('rejects cyclic task dependencies', () => {

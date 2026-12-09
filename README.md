@@ -30,7 +30,7 @@ The Node route streams real progress and review events. Vite serves the dashboar
 
 - Detailed schedule, estimated budget in SGD, INR or USD, and a phased interactive checklist.
 - Agent timeline, source-labelled findings, and before-and-after comparisons calculated from validated data.
-- **Try an example** fills a current event brief. **View recorded demo** opens a genuine previous Gemini run without using an API request.
+- **Try an example** fills a current brief for the University Hackathon, Birthday Celebration, or Extreme Budget Challenge. **View recorded demo** opens a genuine previous Gemini run without an API request.
 
 ## Prompt engineering
 
@@ -38,7 +38,7 @@ Role-specific system prompts separate drafting from independent review. Decompos
 
 ## Verification and limitations
 
-- All 14 automated tests and both production builds passed. The compiled Node server served the dashboard and streamed live progress on a custom port. A container build and Cloud Run deployment remain unverified.
+- All 15 automated tests and both production builds passed. The compiled Node server served the dashboard and streamed live progress on a custom port. A container build and Cloud Run deployment remain unverified.
 - A live five-call replay reached **Reviewed** in 31.7 seconds, with a revised audit and independent re-review. Two earlier attempts returned invalid output without enough historical diagnostics to identify the original invalid fields.
 - The recorded demo is a different, successful three-call run with SGD 7,600 estimated expenditure against a SGD 8,500 cap. [Observed test outcomes](PROMPT_EVALUATION.md)
 - The planner handles one event day in Singapore time. Estimates, venue availability, and third-party commitments require confirmation. Model output or provider failures can still leave an incomplete plan. The live endpoint has no durable per-user rate limiter, so set a Gemini quota suitable for a public demo.

@@ -28,7 +28,7 @@ The runtime source is the canonical full text of each prompt. The key design bri
 
 ## Development prompts
 
-These are the five user prompts from the development chat. Approval and product refinement are reproduced from the original pasted-text attachments.
+These are the user prompts from the development chat. Approval and product refinement are reproduced from the original pasted-text attachments.
 
 ### 1. Initial architecture prompt
 
@@ -702,4 +702,188 @@ Prioritise early submission over nonessential refinements.
 
 
 Proceed autonomously.
+````
+
+### 6. Final frontend refinement prompt
+
+````text
+# Role
+
+Act as a senior SaaS product designer and frontend UX engineer.
+
+# Context
+
+EventTriad is functionally complete, with verified live Gemini integration, three-agent collaboration, automated refinement, 14 passing automated tests and production deployment configuration.
+
+
+
+The hackathon rewards creativity, output quality, presentation and early submission.
+
+
+
+Judges may have limited time to evaluate each application.
+
+# Objective
+
+Conduct a final, focused frontend refinement that maximises visual appeal, immediate product comprehension and ease of testing.
+
+
+
+Do not redesign the backend or introduce unnecessary complexity.
+
+# Design direction
+
+Create a premium, visually distinctive AI event planning platform.
+
+
+
+Use a cohesive design system with:
+
+- Strong typography and visual hierarchy.
+- Generous but efficient spacing.
+- Restrained indigo and navy accents.
+- Distinct agent-specific colours and icons.
+- Professional data visualisation.
+- Subtle transitions where appropriate.
+- Responsive and accessible layouts.
+
+Avoid generic template-like styling, excessive gradients, unnecessary animations and visual clutter.
+
+# First impression
+
+Clearly communicate the product's value proposition before the user generates a plan.
+
+
+
+Use the tagline:
+
+
+
+"Plan smarter. Catch mistakes before they happen."
+
+
+
+Make the three specialist agents visually distinctive and explain their responsibilities concisely.
+
+# Judge-friendly testing
+
+Improve the existing example functionality by providing three clearly labelled, one-click test scenarios:
+
+1. University Hackathon: SGD 3,500 budget, 100 guests.
+2. Birthday Celebration: SGD 500 budget, 25 guests.
+3. Extreme Budget Challenge: INR 1,000 budget, 500 guests.
+
+Use valid future event dates relative to the current date.
+
+
+
+Each example should populate all required inputs and allow immediate live generation.
+
+
+
+Clearly explain what each scenario demonstrates.
+
+
+
+Retain the existing genuine recorded demonstration and make it prominently accessible without requiring API calls.
+
+
+
+Distinguish recorded results from live results.
+
+# Showcase the core innovation
+
+Make the automated critique and correction loop prominently visible in the dashboard overview.
+
+
+
+Where a revision occurs, display:
+
+- Original versus revised expenditure.
+- Amount saved or added.
+- Blocking issues before and after revision.
+- Actual verified resolutions.
+- Agent responsible for each finding.
+- Real generation duration.
+
+Calculate all statistics from validated application data.
+
+
+
+Do not display fabricated improvement metrics or misleading quality scores.
+
+
+
+If no revision occurred, accurately explain that the initial plan passed review.
+
+# User experience
+
+Ensure judges can understand and test the application with minimal effort.
+
+
+
+Prioritise:
+
+- Prominent primary actions.
+- Clear live versus recorded demonstration modes.
+- Intuitive navigation.
+- Readable charts and tables.
+- Meaningful empty states.
+- Responsive mobile and desktop layouts.
+- Consistent component styling.
+
+# Constraints
+
+- Preserve all existing working functionality.
+- Do not modify runtime agent prompts, orchestration, schemas or API integration unless necessary to fix a critical regression.
+- Preserve Google Cloud Run deployment compatibility.
+- Avoid new dependencies unless essential.
+- Never fabricate AI outputs or agent activity.
+- Do not expose API credentials.
+- Work only within the current project directory.
+- Use npm.cmd in PowerShell.
+- Keep this refinement focused and efficient.
+- Do not push or deploy until instructed.
+
+# Verification
+
+Execute the existing automated tests and production build.
+
+
+
+Verify the three example presets, recorded demonstration, navigation and responsive layout.
+
+
+
+Report actual results and any regressions.
+
+
+
+Do not spend time on nonessential enhancements.
+
+
+
+Proceed autonomously.
+
+
+
+# Additional instructions
+
+The current working version has already been committed and pushed to GitHub.
+
+
+
+Preserve the existing commit history and work on the main branch.
+
+
+
+After completing the visual improvements:
+
+- Append this development prompt to PROMPTS.md.
+- Update PROMPT_EVALUATION.md with actual verification results.
+- Execute the automated tests and production build.
+- Verify all example scenarios and the recorded demonstration.
+- If verification passes, commit and push the updated version to the existing GitHub repository.
+- Do not force-push or create additional branches.
+- Do not deploy yet.
 ````

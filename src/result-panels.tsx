@@ -105,25 +105,73 @@ function Changes({ before, after, brief }: { before: Audit; after: Audit; brief:
   </details>;
 }
 
+function ReviewComparison({ before, after, currency }: { before: Audit; after: Audit; currency: string }) {
+  const delta = before.totals && after.totals ? after.totals.total - before.totals.total : null;
+  return <dl className="review-comparison">
+    <div><dt>Estimated expenditure</dt><dd>
+      <span><small>Original</small>{before.totals ? money(before.totals.total, currency) : 'Unavailable'}</span>
+      <span aria-hidden="true">→</span>
+      <span><small>Revised</small>{after.totals ? money(after.totals.total, currency) : 'Unavailable'}</span>
+    </dd></div>
+    <div><dt>Change in estimate</dt><dd>{delta === null ? 'Unavailable' : delta === 0 ? 'No change' :
+      money(Math.abs(delta), currency) + (delta < 0 ? ' saved' : ' added')}</dd></div>
+    <div><dt>Blocking issues</dt><dd>
+      <span><small>Original</small>{blockerCount(before)}</span><span aria-hidden="true">→</span>
+      <span><small>{after.review ? 'Remaining' : 'Pending re-review'}</small>{remainingBlockers(before, after)}</span>
+    </dd></div>
+  </dl>;
+}
+
+export function ReviewOverview({ audits, brief, status, elapsed, onAudit }: {
+  audits: Audit[]; brief: Brief; status?: string; elapsed: number; onAudit: () => void;
+}) {
+  const [before, after] = audits;
+  const outcomes = after ? originalOutcomes(before, after) : [];
+  const resolved = outcomes.filter(outcome => outcome.state === 'resolved');
+  return <section className="panel review-overview" aria-labelledby="review-overview-heading">
+    <div className="section-head"><div><h3 id="review-overview-heading">Critique and correction</h3>
+      <p className="muted">{after ? after.review ? 'The revised plan was checked again.' : 'The revised plan is awaiting independent re-review.' :
+        status === 'reviewed' ? 'The initial plan passed review. No revision was needed.' :
+          status === 'incomplete' ? 'Review ended before a revision was verified.' : 'Review findings appear as the checks complete.'}</p></div>
+      <small>{(elapsed / 1000).toFixed(1)} s {status ? 'generation' : 'elapsed'}</small></div>
+    {after && <>
+      <ReviewComparison before={before} after={after} currency={brief.currency} />
+      <h4>Verified resolutions</h4>
+      {resolved.length === 0 ? <p className="muted">No resolutions have been verified.</p> :
+        resolved.map(({ finding, source, evidence }) => <article className="resolution-row" key={source + finding.id}>
+          <span className="outcome-state resolved">Resolved</span><div><strong>{source}</strong>
+            <span>{displayNarrative(source === 'Programmatic check' ? finding.evidence :
+              reviewerText(finding.evidence, finding.category), brief.currency)}</span>
+            {evidence && <small>{displayNarrative(reviewerText(evidence, finding.category), brief.currency)}</small>}
+          </div>
+        </article>)}
+      <details>
+        <summary>Findings by source</summary>
+        <h4>Original draft</h4>
+        {!outcomes.length && <p className="muted">No original findings were recorded.</p>}
+        {outcomes.map(({ finding, source, state }) => <div key={source + finding.id} className="outcome">
+          <span className={'outcome-state ' + state}>{outcomeLabels[state]}</span>
+          <FindingCard finding={finding} source={source} audit={before} currency={brief.currency} />
+        </div>)}
+        <h4>Revised plan</h4>
+        {!after.findings.length && !after.review?.findings.length && <p className="muted">No revised findings have been recorded.</p>}
+        {after.findings.map(finding => <FindingCard key={finding.id} finding={finding} source="Programmatic check" audit={after} currency={brief.currency} />)}
+        {after.review?.findings.map(finding => <FindingCard key={finding.id} finding={finding} source="Devil’s Advocate" audit={after} currency={brief.currency} />)}
+      </details>
+    </>}
+    <button type="button" className="text-button" onClick={onAudit}>View findings and evidence <span aria-hidden="true">→</span></button>
+  </section>;
+}
+
 export function AuditPanel({ audits, brief, status }: { audits: Audit[]; brief: Brief; status?: string }) {
   const [before, after] = audits;
   const outcomes = originalOutcomes(before, after);
-  const finalCount = remainingBlockers(before, after);
   return <section className="panel" aria-labelledby="audit-heading">
     <h2 id="audit-heading">Review and corrections</h2>
     <p className="muted">{after ? 'Compare the original draft with the revised plan and its independent re-review.' :
       status === 'reviewed' ? 'The initial plan passed review. No revision was needed.' :
         'Programmatic checks and independent reviewer findings appear here as they complete.'}</p>
-    <div className="comparison">
-      <div><small>Estimated expenditure</small><strong>{before.totals ? money(before.totals.total, brief.currency) : 'Unavailable'}
-        {after && <> <span aria-hidden="true">→</span> {after.totals ? money(after.totals.total, brief.currency) : 'Unavailable'}</>}</strong>
-        {before.totals && after?.totals && before.totals.total !== after.totals.total && <small>
-          {money(Math.abs(after.totals.total - before.totals.total), brief.currency)} {after.totals.total < before.totals.total ? 'lower' : 'higher'}
-        </small>}
-      </div>
-      <div><small>Blocking issues</small><strong>{blockerCount(before)}{after && ' → ' + finalCount}</strong>
-        <small>{after ? 'Original to remaining' : 'Original draft'}</small></div>
-    </div>
+    {after && <ReviewComparison before={before} after={after} currency={brief.currency} />}
     <h3>Original findings</h3>
     {!outcomes.length && <p className="muted">No issues were recorded on the original draft.</p>}
     {outcomes.map(({ finding, source, state, evidence }) => <div className="outcome" key={source + finding.id}>

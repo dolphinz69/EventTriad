@@ -84,3 +84,16 @@ The earlier SGD 6,000 revision stopped at Workhorse version 2 with the generic i
 | Final submission checks | Passed | All 14 automated tests and both production builds passed. The prospective source set was approximately 205 KB. The configured key and common credential signatures were absent from the prospective submission and compiled assets. The repository had no commits or tracked files at verification time. |
 
 Workhorse 1.1.1 now specifies exact copying of input blocker IDs, including programmatic IDs. The server logs only the agent, version, run ID, safe validation category, and schema paths or static reference error codes. The five-call maximum and strict validation are unchanged.
+
+## 2026-12-09 final frontend refinement
+
+| Verification | Result | Observed outcome |
+|---|---|---|
+| Three one-click presets | Passed | The compiled dashboard filled the event type and a valid date 35 days ahead for all three. It loaded SGD 3,500 and 100 guests for University Hackathon, SGD 500 and 25 guests for Birthday Celebration, and INR 1,000 and 500 guests for Extreme Budget Challenge. All could be submitted directly. |
+| Recorded demo, tabs, and checklist | Passed | Opening the existing captured run switched the workspace to Recorded demonstration. Overview correctly explained that no revision was needed. Schedule, Budget, Checklist, and Audit opened, the Overview audit shortcut worked, and the checked item persisted across tabs. Returning to Live workspace preserved the selected brief. |
+| Responsive layout | Passed | At nominal 1,280 px desktop and 390 px mobile viewports, the workspace remained within the page width. Mobile keyboard navigation opened the budget chart and its category legend. |
+| Birthday live generation | Passed | All three agents completed, and the dashboard showed Reviewed in 7.2 seconds with no revision needed. |
+| University Hackathon live attempt | Incomplete | Mastermind exceeded the schema length limit for its first feasibility concern. The dashboard showed the existing invalid-response message and Incomplete. |
+| Extreme Budget Challenge live attempts | Incomplete | The first attempt exceeded the same feasibility concern length limit. The second, with the neutral event type Community Celebration, received a Gemini server error. The dashboard marked it Incomplete. A successful live revision was not observed in the final frontend browser checks. |
+| Revision overview regression | Passed | A test-only render built from validated budgets displayed SGD 300.00 → SGD 280.00, SGD 20.00 saved, and two original blockers reduced to zero after re-review, with both finding sources and the elapsed duration. A pending re-review did not display the reviewer's resolution. |
+| Final automated tests and builds | Passed | All 15 automated tests passed. The frontend and compiled production server built successfully. Runtime prompts, orchestration, schemas, API integration, deployment configuration, and recorded data were unchanged. |
